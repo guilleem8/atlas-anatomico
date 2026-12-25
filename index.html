@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Atlas anatómico 3D</title>
+    <meta
+      name="claude:search"
+      content="Atlas de anatomía humana en 3D para girar el cuerpo, encender y apagar capas (huesos, músculos, nervios, vasos, órganos, ligamentos, piel), tocar cualquier estructura para verla sola, con su nombre, sus partes y su función, o quitarla con un bisturí y ver lo que hay debajo. Incluye 91 láminas rotuladas por regiones, en el orden del atlas de Netter, y 73 movimientos animados, como la extensión del codo o la sentadilla, con los músculos que actúan resaltados. Se parece a Anatomy Learning: visor de anatomía, cuerpo humano interactivo, modelo anatómico."
+    />
+    <meta
+      name="description"
+      content="Cuerpo humano en 3D: enciende y apaga capas, toca cualquier estructura para ver su nombre y sus partes, y mira qué músculos hacen cada movimiento."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/png" href="img/icono.png" />
+    <link rel="apple-touch-icon" href="img/icono-180.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Newsreader:ital,opsz,wght@1,6..72,400..500&display=swap"
+    />
+    <link rel="stylesheet" href="estilo.css" />
+  </head>
+  <body>
+    <main id="app" data-hoja="medio">
+      <canvas
+        id="lienzo"
+        tabindex="0"
+        aria-label="Cuerpo humano en 3D. Arrastra o usa las flechas para girar, la rueda o dos dedos para acercar, y toca una estructura para abrir su ficha. Con el bisturí en la mano, tocarla la quita."
+      ></canvas>
+      <div id="rotulos" class="fuera"><svg aria-hidden="true"></svg></div>
+      <div id="pista" hidden></div>
+
+      <header id="titulo">
+        <h1>Atlas anatómico 3D</h1>
+        <button id="b-creditos" class="redondo" type="button" aria-label="Créditos y bibliografía">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v6M12 7.2v.1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" /></svg>
+        </button>
+        <button id="b-plegar" class="redondo" type="button" aria-label="Ocultar el panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" /></svg>
+        </button>
+      </header>
+
+      <section id="panel" aria-label="Capas, láminas y movimientos">
+        <button id="asa" type="button" aria-label="Cambiar la altura del panel"></button>
+        <div id="busca">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.4 15.4L20 20" />
+          </svg>
+          <input
+            id="busqueda"
+            type="search"
+            placeholder="Buscar por nombre"
+            aria-label="Buscar una estructura, una lámina o un movimiento"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+        <div id="pestanas" role="tablist" aria-label="Contenido del panel">
+          <button id="t-capas" type="button" role="tab" aria-selected="true" aria-controls="p-capas">Capas</button>
+          <button id="t-lams" type="button" role="tab" aria-selected="false" aria-controls="p-lams">Láminas</button>
+          <button id="t-movs" type="button" role="tab" aria-selected="false" aria-controls="p-movs">Movimientos</button>
+        </div>
+        <div id="p-capas" class="cuerpo" role="tabpanel" aria-labelledby="t-capas"></div>
+        <div id="p-lams" class="cuerpo" role="tabpanel" aria-labelledby="t-lams" hidden></div>
+        <div id="p-movs" class="cuerpo" role="tabpanel" aria-labelledby="t-movs" hidden></div>
+        <div id="p-busca" class="cuerpo" aria-live="polite" hidden></div>
+      </section>
+
+      <aside id="ficha" aria-label="Ficha" hidden></aside>
+
+      <div id="barra" role="toolbar" aria-label="Vista" inert>
+        <div class="mandos">
+          <button id="b-nombres" type="button" aria-pressed="true">Nombres</button>
+          <button id="b-media" type="button" aria-pressed="true" aria-label="Media figura">Media<span> figura</span></button>
+          <button id="b-vistas" type="button" aria-expanded="false" aria-controls="vistas">Girar</button>
+          <button id="b-entero" type="button">Ver todo</button>
+        </div>
+        <button id="b-bisturi" type="button" aria-pressed="false" aria-label="Bisturí" title="Bisturí: quita lo que toques">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M18.700 3.300a1.420 1.420 0 0 1 2 2L12.800 13.200l-2-2zM10.800 11.200L3.200 20.800c4.800.2 9.400-2.200 9.600-7.600z"
+            />
+          </svg>
+          <span>Bisturí</span>
+        </button>
+        <div id="vistas" hidden></div>
+      </div>
+
+      <div id="abajo">
+        <div id="estado" role="status"></div>
+        <div id="modo" role="group" aria-label="Cómo se ve lo elegido" hidden></div>
+        <div id="player" hidden>
+          <button id="b-play" type="button" aria-label="Pausar"></button>
+          <input id="recorrido" type="range" min="0" max="1000" value="0" aria-label="Posición del movimiento" />
+          <output id="grados" for="recorrido"></output>
+          <button id="b-vel" type="button" aria-label="Velocidad">1×</button>
+        </div>
+      </div>
+
+      <div id="carga" role="status">
+        <p id="carga-t">Preparando el cuerpo…</p>
+        <div class="tira"><i id="carga-b"></i></div>
+        <p id="carga-n">Huesos y músculos</p>
+      </div>
+    </main>
+
+    <dialog id="creditos" aria-labelledby="cr-t">
+      <form method="dialog">
+        <button class="redondo" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </form>
+      <h2 id="cr-t">Créditos y bibliografía</h2>
+      <h3>El modelo 3D</h3>
+      <p>
+        El cuerpo es una adaptación de un modelo libre: se han aligerado las mallas, se ha añadido un esqueleto articulado y se
+        han revisado los nombres en español. Representa a un hombre adulto; entre personas reales hay variaciones normales.
+      </p>
+      <ul>
+        <li>
+          “BodyParts3D - The Database Center for Life Science -
+          <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC-BY-SA 2.1 Japan</a>”
+        </li>
+        <li>
+          “<a href="https://www.z-anatomy.com/">Z-Anatomy</a> - The open source atlas of anatomy -
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC-BY-SA 4.0</a>”, con los archivos que publica
+          <a href="https://github.com/LluisV/Z-Anatomy">Lluís Vinent Juanico</a>
+        </li>
+        <li>“Brainder” y “White matter”, University of Washington</li>
+        <li>
+          “Cranial Nerves and Foramina”, University of Dundee, CAHID,
+          <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC-BY 4.0</a>
+        </li>
+        <li>
+          “Anatomy of the Inner Ear”, University of Dundee School of Medicine,
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es">CC-BY-NC-SA 4.0</a>
+        </li>
+        <li>“Kidney”, lissiecowley, <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.es">CC-BY-NC 4.0</a></li>
+      </ul>
+      <p>
+        Las dos últimas piezas, el oído interno y el riñón, no permiten el uso comercial. Lo que se derive de este cuerpo debe
+        compartirse con la misma licencia, CC-BY-SA 4.0.
+      </p>
+
+      <h3 id="cr-libros">Bibliografía</h3>
+      <p>
+        Las láminas van en el orden de las secciones del atlas de Netter y siguen los usos del dibujo anatómico clásico: fondo
+        blanco, contorno de tinta y nombres con línea. Los dibujos salen del modelo 3D y los textos son propios. No se reproduce
+        nada del libro y este atlas no tiene relación con su editorial.
+      </p>
+      <h4>Para comparar y ampliar</h4>
+      <ul>
+        <li>
+          Netter, F. H.
+          <a href="https://tienda.elsevier.com/books/netter-atlas-de-anatomia-humana-abordaje-regional/netter/978-84-1382-398-0"
+            ><cite>Atlas de anatomía humana. Abordaje regional</cite></a
+          >, 8.ª ed. Elsevier, 2023.
+        </li>
+        <li>
+          Dalley, A. F. y Agur, A. M. R.
+          <a href="https://shop.lww.com/Moore--Anatom-a-con-orientaci-n-cl-nica/p/9788418892745"
+            ><cite>Moore. Anatomía con orientación clínica</cite></a
+          >, 9.ª ed. Wolters Kluwer, 2022.
+        </li>
+        <li>
+          Standring, S. y Tubbs, R. S. (dir.).
+          <a href="https://inspectioncopy.elsevier.com/book/details/9780443124785"><cite lang="en">Gray’s Anatomy</cite></a
+          >, 43.ª ed. Elsevier, 2025.
+        </li>
+        <li>
+          Kapandji, A. I.
+          <a
+            href="https://www.medicapanamericana.com/es-ES/libros/fisiologia-articular-tomo-1-miembro-superior-tomo-1-miembro-superior-6a-edicion"
+            ><cite>Fisiología articular</cite></a
+          >, tres tomos, 6.ª ed. Médica Panamericana, 2012. Para los movimientos.
+        </li>
+        <li>
+          Neumann, D. A. y otros.
+          <a href="https://shop.elsevier.com/books/neumann-s-kinesiology-of-the-musculoskeletal-system/neumann/978-0-323-71859-2"
+            ><cite lang="en">Neumann’s Kinesiology of the Musculoskeletal System</cite></a
+          >, 4.ª ed. Elsevier, 2024. Para los movimientos.
+        </li>
+        <li>
+          Conroy, V. M. y otros.
+          <a href="https://shop.lww.com/Kendall--M-sculos/p/9788419663344"
+            ><cite>Kendall. Músculos. Función y pruebas mediante posturas y dolor</cite></a
+          >, 6.ª ed. Wolters Kluwer, 2024.
+        </li>
+        <li>
+          FIPAT. <a href="https://fipat.library.dal.ca/TA2"><cite lang="la">Terminologia Anatomica</cite></a
+          >, 2.ª ed., 2019. Es la lista oficial de nombres, en latín y en inglés.
+        </li>
+      </ul>
+      <h4>Consultado al revisar los textos</h4>
+      <ul>
+        <li>
+          OpenStax.
+          <a href="https://github.com/openstax/osbooks-anatomy-physiology"><cite lang="en">Anatomy and Physiology 2e</cite></a
+          >, manual abierto: acción, origen e inserción de los músculos.
+        </li>
+        <li>Descripciones que acompañan a Z-Anatomy: nombres y partes de cada pieza.</li>
+      </ul>
+
+      <h3>Uso</h3>
+      <p>
+        Los movimientos son una simulación para estudiar: muestran qué músculos participan, no cuánta fuerza hace cada uno. Los
+        textos son generales y no sustituyen la opinión de un profesional sanitario.
+      </p>
+    </dialog>
+    <script>
+      // abierto con doble clic, el navegador no deja cargar el programa: mejor explicarlo que esperar para siempre
+      if (location.protocol === 'file:') {
+        document.getElementById('app').classList.add('roto');
+        document.getElementById('carga').classList.add('fallo');
+        document.querySelector('#carga .tira').remove();
+        document.getElementById('carga-t').textContent = 'Así no se puede abrir.';
+        document.getElementById('carga-n').textContent =
+          'El atlas solo funciona dentro de una web, no con doble clic. En el archivo LEEME se explica cómo ponerlo en una.';
+      }
+    </script>
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>

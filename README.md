@@ -1,0 +1,44 @@
+# Atlas anatómico 3D
+
+Cuerpo humano en 3D para estudiar anatomía desde el navegador, en el ordenador o en el móvil. Tiene 2166 estructuras, 188 músculos, 91 láminas y 73 movimientos.
+
+**[Abrir el atlas](https://guilleem8.github.io/atlas-anatomico/)**
+
+- **Capas:** enciende y apaga huesos, músculos, nervios, vasos, órganos, ligamentos y piel.
+- **Fichas:** toca cualquier estructura para verla sola y de cerca, con su nombre, sus partes y lo que hace.
+- **Láminas:** vistas preparadas por regiones del cuerpo.
+- **Movimientos:** el cuerpo hace el gesto y se iluminan los músculos que trabajan.
+- **Bisturí:** quita lo que toques para ver qué hay debajo.
+
+## Cambiar cosas
+
+La web se actualiza sola unos minutos después de cada cambio en este repositorio.
+
+| Qué                                            | Dónde                                                                                        |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Un texto                                       | `datos/contenido.json`: busca la frase y cámbiala sin quitar las comillas                    |
+| Los colores de la página                       | `estilo.css`, en las primeras líneas                                                         |
+| Las capas que se ven al entrar                 | `js/app.js`: busca `['huesos', 'musculos', 'sentidos'].includes`                             |
+| Las vistas preparadas                          | `js/app.js`: busca `const VISTAS`                                                            |
+| Las láminas                                    | `js/laminas.js`; la miniatura de cada una está en `laminas/` con el mismo nombre que su `id` |
+| Los movimientos y los músculos que se iluminan | `js/movimientos.js`                                                                          |
+| Los créditos y la bibliografía                 | `index.html`, al final                                                                       |
+
+Al principio de `js/laminas.js` y de `js/movimientos.js` se explica qué es cada dato.
+
+Para probarlo en tu ordenador, abre un terminal en esta carpeta, ejecuta `python3 -m http.server` y entra en <http://localhost:8000>. Con doble clic en `index.html` no funciona.
+
+## Licencias
+
+El cuerpo es una adaptación de modelos libres y se comparte con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es). Se han aligerado las mallas, se ha añadido un esqueleto articulado y se han revisado los nombres en español.
+
+- BodyParts3D, The Database Center for Life Science, [CC BY-SA 2.1 Japan](https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en)
+- [Z-Anatomy](https://www.z-anatomy.com/), The open source atlas of anatomy, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es), con los archivos que publica [Lluís Vinent Juanico](https://github.com/LluisV/Z-Anatomy)
+- «Brainder» y «White matter», University of Washington
+- «Cranial Nerves and Foramina», University of Dundee, CAHID, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es)
+- «Anatomy of the Inner Ear», University of Dundee School of Medicine, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es)
+- «Kidney», lissiecowley, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.es)
+
+El oído interno y el riñón no permiten el uso comercial.
+
+Los textos son generales, para estudiar, y no sustituyen la opinión de un profesional sanitario.
