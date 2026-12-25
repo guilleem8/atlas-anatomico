@@ -4,7 +4,7 @@ const T = Math.tan((13 * Math.PI) / 180); // mitad del campo de visión
 export const ENTERO = { az: 0, el: 2, dist: 392, x: 0, y: 86, z: 0 };
 
 export class Camara {
-  /** al: { tocar(x, y, doble), pasar(x, y) | null al salir, mover() } */
+  /** al: { tocar(x, y, doble, con ratón), pasar(x, y) | null al salir, mover() } */
   constructor(lienzo, al) {
     this.c = lienzo;
     this.al = al;
@@ -123,7 +123,7 @@ export class Camara {
     const a = this.previo,
       doble = a && q.t - a.t < 380 && Math.hypot(q.x - a.x, q.y - a.y) < 24;
     this.previo = doble ? null : q;
-    this.al.tocar(q.x, q.y, !!doble);
+    this.al.tocar(q.x, q.y, !!doble, q.fino);
   }
   #tecla(e) {
     const g = { ArrowLeft: [-34, 0], ArrowRight: [34, 0], ArrowUp: [0, -34], ArrowDown: [0, 34] }[e.key];

@@ -322,32 +322,40 @@ export class Rotulos {
       r.d.style.display = chico || Math.hypot(Q[n][0] - ya[0], Q[n][1] - ya[1]) < 9 ? 'none' : ''; // al llegar deja ver la punta
     }
   }
-  // ---- marca de una parte concreta de un hueso
-  ponePunto(p, texto) {
+  // ---- marca de una parte concreta de un hueso; mas: otras que la acompañan, { p, texto, tono }
+  ponePunto(p, texto, tono, mas = []) {
     this.marca.replaceChildren();
-    this.punto = p
-      ? {
-          p,
-          a: svg('circle', { r: 13, class: 'aro' }, this.marca),
-          b: svg('circle', { r: 4.5 }, this.marca),
-          t: svg('text', {}, this.marca),
-        }
-      : null;
-    if (p) {
-      this.punto.t.textContent = texto;
-      this.#marcar();
-    }
+    const nueva = ({ p, texto, tono }) => {
+      const d = tono ? { 'data-tono': tono } : {},
+        t = svg('text', {}, this.marca);
+      t.textContent = texto || '';
+      return {
+        p,
+        a: svg('circle', { r: 13, class: 'aro', ...d }, this.marca),
+        b: svg('circle', { r: 4.5, ...d }, this.marca),
+        t,
+      };
+    };
+    this.otros = p ? mas.map(nueva) : [];
+    this.punto = p ? nueva({ p, texto, tono }) : null;
+    if (p) this.#marcar();
   }
   #marcar() {
-    const { p, a, b, t } = this.punto,
-      q = this.M.proyectar(p),
-      x = q[0] * this.M.cw,
-      y = q[1] * this.M.ch;
-    for (const c of [a, b]) {
-      c.setAttribute('cx', x.toFixed(1));
-      c.setAttribute('cy', y.toFixed(1));
+    const { M } = this,
+      alturas = [];
+    for (const { p, a, b, t } of [this.punto, ...this.otros]) {
+      const q = M.proyectar(p),
+        x = q[0] * M.cw,
+        y = q[1] * M.ch;
+      for (const c of [a, b]) {
+        c.setAttribute('cx', x.toFixed(1));
+        c.setAttribute('cy', y.toFixed(1));
+      }
+      // si dos marcas están casi juntas, el texto de la segunda va debajo
+      const junto = alturas.some(([u, v]) => Math.abs(u - x) < 130 && Math.abs(v - y) < 24);
+      alturas.push([x, y]);
+      t.setAttribute('x', x.toFixed(1));
+      t.setAttribute('y', (y + (junto ? 32 : -20)).toFixed(1));
     }
-    t.setAttribute('x', x.toFixed(1));
-    t.setAttribute('y', (y - 20).toFixed(1));
   }
 }

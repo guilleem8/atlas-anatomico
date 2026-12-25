@@ -5,7 +5,7 @@
     <title>Atlas anatómico 3D</title>
     <meta
       name="claude:search"
-      content="Atlas de anatomía humana en 3D para girar el cuerpo, encender y apagar capas (huesos, músculos, nervios, vasos, órganos, ligamentos, piel), tocar cualquier estructura para verla sola, con su nombre, sus partes y su función, o quitarla con un bisturí. Incluye 91 láminas por regiones, en el orden del atlas de Netter, 73 movimientos animados con los músculos que actúan resaltados y el mapa del dolor referido de 194 puntos gatillo miofasciales (Travell y Simons), que también se busca por la zona que duele. Se parece a Anatomy Learning: cuerpo humano interactivo."
+      content="Atlas de anatomía humana en 3D para girar el cuerpo, encender y apagar capas (huesos, músculos, nervios, vasos, órganos, ligamentos, piel), tocar cualquier estructura para verla sola, con su nombre, sus partes y su función, o quitarla con un bisturí. Incluye 91 láminas por regiones, 73 movimientos animados con los músculos que actúan, el mapa del dolor referido de 194 puntos gatillo miofasciales y un examen con preguntas por zonas que repite lo que se falla. Para estudiar medicina o fisioterapia. Se parece a Anatomy Learning."
     />
     <meta
       name="description"
@@ -51,11 +51,12 @@
           <input
             id="busqueda"
             type="search"
-            placeholder="Buscar por nombre"
+            placeholder="Buscar"
             aria-label="Buscar una estructura, una lámina, un movimiento o una zona que duele"
             autocomplete="off"
             spellcheck="false"
           />
+          <button id="b-examen" type="button">Examen</button>
         </div>
         <div id="pestanas" role="tablist" aria-label="Contenido del panel">
           <button id="t-capas" type="button" role="tab" aria-selected="true" aria-controls="p-capas">Capas</button>
@@ -233,8 +234,9 @@
       <h3>Uso</h3>
       <p>
         Los movimientos son una simulación para estudiar: muestran qué músculos participan, no cuánta fuerza hace cada uno. Los
-        mapas de dolor enseñan patrones habituales, que cambian de una persona a otra, y no bastan para un diagnóstico. Los textos
-        son generales y no sustituyen la opinión de un profesional sanitario.
+        mapas de dolor enseñan patrones habituales, que cambian de una persona a otra, y no bastan para un diagnóstico. El examen
+        pregunta lo que dicen las fichas, y lo que fallas se guarda solo en este navegador. Los textos son generales y no
+        sustituyen la opinión de un profesional sanitario.
       </p>
     </dialog>
     <script>

@@ -872,6 +872,37 @@ export class Motor {
       for (let x = a; x <= b; x++) if (u.b[(y * u.w + x) * 4 + 3]) return true;
     return false;
   }
+  /** la pieza que hay detrás de un número de K */
+  #pieza(k) {
+    return { c: this.capas[(k - 1) >> 17], i: (k - 1) & 0xffff, l: ((k - 1) >> 16) & 1 };
+  }
+  /** lo que enseña cada pieza en la zona que dejan libre unos márgenes, en píxeles CSS (según la última llamada a visibles) */
+  superficies({ l, r, t, b }) {
+    const { w, h, K } = this.ult,
+      kx = this.cw / w,
+      ky = this.ch / h,
+      R = new Map();
+    for (let j = Math.ceil(b / ky); j < h - t / ky; j++)
+      for (let i = Math.ceil(l / kx); i < w - r / kx; i++) {
+        const k = K[j * w + i];
+        if (k) R.set(k, (R.get(k) || 0) + kx * ky);
+      }
+    return [...R].map(([k, s]) => ({ ...this.#pieza(k), s }));
+  }
+  /** piezas a menos de «radio» píxeles CSS de un punto, de la más cercana a la más lejana (según la última llamada a visibles) */
+  alrededor(x, y, radio) {
+    const { w, h, K } = this.ult,
+      kx = this.cw / w,
+      ky = this.ch / h,
+      R = new Map();
+    for (let j = Math.max(0, Math.floor((this.ch - y - radio) / ky)); j < Math.min(h, (this.ch - y + radio) / ky); j++)
+      for (let i = Math.max(0, Math.floor((x - radio) / kx)); i < Math.min(w, (x + radio) / kx); i++) {
+        const k = K[j * w + i],
+          d = Math.hypot((i + 0.5) * kx - x, this.ch - (j + 0.5) * ky - y);
+        if (k && d <= radio && !(R.get(k) <= d)) R.set(k, d);
+      }
+    return [...R].sort((a, b) => a[1] - b[1]).map(([k]) => this.#pieza(k));
+  }
   /** contorno horizontal de la figura en píxeles CSS, entre dos alturas (según la última llamada a visibles) */
   silueta(y0 = 0, y1 = this.ch) {
     const u = this.ult;

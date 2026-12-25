@@ -10,6 +10,7 @@ Cuerpo humano en 3D para estudiar anatomía desde el navegador, en el ordenador 
 - **Movimientos:** el cuerpo hace el gesto y se iluminan los músculos que trabajan.
 - **Dolor:** elige un punto gatillo para ver a qué zonas manda el dolor, o toca donde duele para ver de qué músculos puede venir.
 - **Bisturí:** quita lo que toques para ver qué hay debajo.
+- **Examen:** diez preguntas de la zona que elijas sobre nombres, nervios, inserciones y movimientos. Las que fallas vuelven a salir y se guardan en tu navegador para otro día.
 
 ## Cambiar cosas
 
@@ -24,9 +25,10 @@ La web se actualiza sola unos minutos después de cada cambio en este repositori
 | Las láminas                                    | `js/laminas.js`; la miniatura de cada una está en `laminas/` con el mismo nombre que su `id` |
 | Los movimientos y los músculos que se iluminan | `js/movimientos.js`                                                                          |
 | Los puntos gatillo y las zonas de dolor        | `js/dolor.js`                                                                                |
+| Qué pregunta el examen                         | `js/examen.js`; las respuestas salen de los textos de `datos/contenido.json`                 |
 | Los créditos y la bibliografía                 | `index.html`, al final                                                                       |
 
-Al principio de `js/laminas.js`, de `js/movimientos.js` y de `js/dolor.js` se explica qué es cada dato.
+Al principio de `js/laminas.js`, de `js/movimientos.js`, de `js/dolor.js` y de `js/examen.js` se explica qué es cada dato.
 
 Para probarlo en tu ordenador, abre un terminal en esta carpeta, ejecuta `python3 -m http.server` y entra en <http://localhost:8000>. Con doble clic en `index.html` no funciona.
 

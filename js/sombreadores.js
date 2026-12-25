@@ -130,7 +130,7 @@ void main(){
 #else
   float g1=(ruido(q0*1.6+7.)-.5)*CERCA(1.6), g2=(ruido(q0*5.+3.)-.5)*CERCA(5.); dt=g1*.06+g2*.06; mancha=max(g2,0.)*.6;
 #endif
-  if(vA.a>0.){ float k=vA.a*(1.-ten*.62); vec3 h=vA.rgb; // tinte: el mismo modelado con otro pigmento
+  if(vA.a>0.){ float k=vA.a*(1.-ten*.62*(1.-smoothstep(.85,1.,vA.a))); vec3 h=vA.rgb; // tinte: el mismo modelado con otro pigmento
     ti=mix(ti,h*.30,k); so=mix(so,h*.68,k); ba=mix(ba,h,k); lu=mix(lu,mix(h,vec3(1.),.62),k); }
   // modelado: medios tonos amplios, sombra propia, luz rebotada en el borde y oscuros solo en los huecos
   float nv=max(dot(N,V),0.), nl=dot(N,uL1), d=clamp((nl+env)/(1.+env),0.,1.), oc=mix(.36,1.,ao), reb=smoothstep(-.10,-.85,nl)*(1.-nv*.6);

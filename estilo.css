@@ -16,6 +16,9 @@
   --origen: #cf3526;
   --insercion: #2f6fc6;
   --dolor: #cb1a34;
+  --bien: #11704b;
+  --mal: #7443b3;
+  --duda: #b06f00;
   --trazo: #4a433d;
   --halo: #ffffff;
   --velo: rgb(255 255 255 / 0.86);
@@ -41,6 +44,9 @@
     --origen: #ff6a55;
     --insercion: #74a8f2;
     --dolor: #ff5964;
+    --bien: #62d3a1;
+    --mal: #c6a4f5;
+    --duda: #f2b53f;
     --trazo: #cfc7bc;
     --halo: #1b1a19;
     --velo: rgb(27 26 25 / 0.84);
@@ -64,6 +70,9 @@
   --origen: #ff6a55;
   --insercion: #74a8f2;
   --dolor: #ff5964;
+  --bien: #62d3a1;
+  --mal: #c6a4f5;
+  --duda: #f2b53f;
   --trazo: #cfc7bc;
   --halo: #1b1a19;
   --velo: rgb(27 26 25 / 0.84);
@@ -220,6 +229,8 @@ h1 {
 #busca {
   position: relative;
   margin: 0 16px 10px;
+  display: flex;
+  gap: 8px;
 }
 #busca svg {
   position: absolute;
@@ -228,8 +239,21 @@ h1 {
   color: var(--suave);
   pointer-events: none;
 }
+#b-examen {
+  flex: none;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--tinta);
+  color: var(--papel);
+  font-size: 15px;
+  font-weight: 600;
+}
+#b-examen:hover {
+  opacity: 0.86;
+}
 #busqueda {
-  width: 100%;
+  flex: 1;
   height: 44px;
   border: 1.5px solid var(--linea);
   border-radius: 10px;
@@ -847,6 +871,10 @@ summary::-webkit-details-marker {
 .secundario:hover {
   background: var(--hueco);
 }
+:is(.principal, .secundario):disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .herramientas {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -975,8 +1003,180 @@ summary::-webkit-details-marker {
 .casilla input {
   width: 20px;
   height: 20px;
+  flex: none;
   accent-color: var(--acento);
   margin: 0;
+}
+.casilla small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--suave);
+}
+.casilla:has(input:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ── examen */
+.pie {
+  flex: none;
+  order: 4;
+  display: flex;
+  gap: 8px;
+  padding: 10px 20px 14px;
+  border-top: 1px solid var(--linea);
+}
+.pie button {
+  flex: 1;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
+  margin: 0;
+}
+#ficha h2:focus {
+  outline: none;
+}
+.opta button[aria-pressed='true'] {
+  background: var(--tinta);
+  color: var(--papel);
+}
+.opta button:disabled {
+  opacity: 0.4;
+  cursor: default;
+  box-shadow: none;
+}
+#ficha details .casilla {
+  min-height: 52px;
+}
+.pregunta .pre {
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--suave);
+  margin-bottom: 3px;
+}
+.pregunta.larga h2 {
+  font-size: 20px;
+  line-height: 1.25;
+}
+.pregunta b {
+  font-weight: 650;
+  color: var(--tinta);
+}
+.marcador {
+  display: flex;
+  gap: 4px;
+  margin: 0 12px 12px 0;
+}
+.marcador i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--linea);
+}
+.marcador [data-r='ahora'] {
+  background: var(--suave);
+}
+.marcador [data-r='bien'] {
+  background: var(--bien);
+}
+.marcador [data-r='mal'] {
+  background: var(--mal);
+}
+.aire {
+  padding-top: 14px;
+}
+.respuestas {
+  display: grid;
+  gap: 6px;
+  padding-top: 14px;
+}
+.respuestas button {
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--hueco);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.28;
+}
+.respuestas button:not(:disabled):hover {
+  box-shadow: inset 0 0 0 1.5px var(--suave);
+}
+.respuestas button:disabled {
+  cursor: default;
+}
+.respuestas kbd {
+  display: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--suave);
+}
+.respuestas [data-r='no'] {
+  color: var(--suave);
+}
+.respuestas [data-r='bien'] {
+  box-shadow: inset 0 0 0 2px var(--bien);
+}
+.respuestas [data-r='mal'] {
+  box-shadow: inset 0 0 0 2px var(--mal);
+}
+.respuestas [data-r='bien'] svg {
+  color: var(--bien);
+}
+.respuestas [data-r='mal'] svg {
+  color: var(--mal);
+}
+.veredicto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+  font-size: 18px;
+  line-height: 1.25;
+  font-weight: 650;
+  color: var(--tono, var(--tinta));
+}
+.veredicto svg {
+  stroke-width: 2.4;
+}
+.dato {
+  padding-top: 12px;
+  line-height: 1.45;
+}
+.dato i {
+  font: italic 400 18px/1.3 var(--lat);
+}
+.repaso {
+  margin: 0 -8px 10px;
+}
+.repaso button {
+  width: 100%;
+  padding: 9px 8px;
+  border-radius: 8px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.repaso button:not(:disabled):hover {
+  background: var(--hueco);
+}
+.repaso li + li {
+  border-top: 1px solid var(--linea);
+}
+.repaso small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--suave);
+}
+@media (hover: hover) and (pointer: fine) {
+  .respuestas kbd {
+    display: block;
+  }
+  .comprobar {
+    display: none !important; /* con el ratón se contesta al hacer clic */
+  }
 }
 
 /* ── dolor referido */
@@ -1101,7 +1301,8 @@ summary::-webkit-details-marker {
   background: var(--tinta);
   color: var(--papel);
 }
-#app:is([data-modo='mover'], [data-modo='dolor']) :is(#b-media, #b-bisturi) {
+#app:is([data-modo='mover'], [data-modo='dolor'], [data-modo='examen']) :is(#b-media, #b-bisturi),
+#app[data-modo='examen'] #b-nombres {
   display: none;
 }
 #b-bisturi {
@@ -1391,6 +1592,15 @@ summary::-webkit-details-marker {
 [data-tono='dolor'] {
   --tono: var(--dolor);
 }
+[data-tono='bien'] {
+  --tono: var(--bien);
+}
+[data-tono='mal'] {
+  --tono: var(--mal);
+}
+[data-tono='duda'] {
+  --tono: var(--duda);
+}
 .rotulo {
   position: absolute;
   left: 0;
@@ -1422,6 +1632,9 @@ summary::-webkit-details-marker {
 }
 .rotulo.elegido {
   font-weight: 650;
+}
+.rotulo:is([data-tono='bien'], [data-tono='mal']) {
+  color: var(--tono);
 }
 .bisturi .rotulo:hover {
   background: var(--acento);
@@ -1458,6 +1671,13 @@ summary::-webkit-details-marker {
   fill: var(--insercion);
   stroke: var(--halo);
   stroke-width: 1.5;
+}
+.marca circle[data-tono] {
+  fill: var(--tono);
+}
+.marca .aro[data-tono] {
+  fill-opacity: 0.2;
+  stroke: var(--tono);
 }
 .marca text {
   fill: var(--tinta);
@@ -1799,6 +2019,21 @@ a {
   #ficha .cuerpo {
     padding: 0 18px 28px;
   }
+  #ficha .cuerpo:has(+ .pie) {
+    padding-bottom: 14px;
+  }
+  .pie {
+    padding: 8px 18px 12px;
+  }
+  .pregunta.larga h2 {
+    font-size: 19px;
+  }
+  .respuestas.cortas {
+    grid-template-columns: 1fr 1fr;
+  }
+  .respuestas [data-r='no'] {
+    display: none; /* en el móvil, al corregir basta con la buena y la elegida */
+  }
   #barra {
     top: 48px;
     left: 8px;
@@ -1816,7 +2051,7 @@ a {
     padding: 0 11px;
     font-size: 14px;
   }
-  #app[data-hoja='alto'] :is(#abajo, #barra) {
+  #app:is([data-hoja='alto'], .tapada) :is(#abajo, #barra) {
     visibility: hidden;
   }
   #abajo {

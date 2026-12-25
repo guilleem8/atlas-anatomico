@@ -216,6 +216,7 @@ export class Atlas {
       });
     for (const l of LAMINAS) mete(l.n, [l.s.n], 'Lámina · ' + l.s.n, 2.2, { lamina: l.id });
     mete('¿Dónde duele?', ['dolor referido puntos gatillo mapa del dolor'], 'Dolor referido · Toca la zona', 2.6, { duele: '' });
+    mete('Examen', ['preguntas test repasar estudiar practicar cuestionario'], 'Preguntas para repasar', 2.6, { examen: true });
     for (const id in PUNTOS) {
       const m = this.M[id],
         n = PUNTOS[id].length;

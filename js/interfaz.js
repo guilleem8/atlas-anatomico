@@ -17,6 +17,7 @@ export function h(t, a = {}, ...hijos) {
 
 const TRAZO = {
   cerrar: 'M6 6l12 12M18 6L6 18',
+  bien: 'M5 12.8l4.600 4.600L19 7.500',
   atras: 'M14.5 6l-6 6 6 6',
   abre: 'M9.5 6.5l5.5 5.5-5.5 5.5',
   deshacer: 'M9 7L4.5 11.5 9 16M5 11.5h9a5 5 0 0 1 0 10h-2',
