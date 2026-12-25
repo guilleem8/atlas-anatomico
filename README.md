@@ -1,6 +1,6 @@
 # Atlas anatómico 3D
 
-Cuerpo humano en 3D para estudiar anatomía desde el navegador, en el ordenador o en el móvil. Tiene 2166 estructuras, 188 músculos, 91 láminas y 73 movimientos.
+Cuerpo humano en 3D para estudiar anatomía desde el navegador, en el ordenador o en el móvil. Tiene 2166 estructuras, 188 músculos, 91 láminas, 73 movimientos y el dolor referido de 194 puntos gatillo.
 
 **[Abrir el atlas](https://guilleem8.github.io/atlas-anatomico/)**
 
@@ -8,6 +8,7 @@ Cuerpo humano en 3D para estudiar anatomía desde el navegador, en el ordenador 
 - **Fichas:** toca cualquier estructura para verla sola y de cerca, con su nombre, sus partes y lo que hace.
 - **Láminas:** vistas preparadas por regiones del cuerpo.
 - **Movimientos:** el cuerpo hace el gesto y se iluminan los músculos que trabajan.
+- **Dolor:** elige un punto gatillo para ver a qué zonas manda el dolor, o toca donde duele para ver de qué músculos puede venir.
 - **Bisturí:** quita lo que toques para ver qué hay debajo.
 
 ## Cambiar cosas
@@ -22,9 +23,10 @@ La web se actualiza sola unos minutos después de cada cambio en este repositori
 | Las vistas preparadas                          | `js/app.js`: busca `const VISTAS`                                                            |
 | Las láminas                                    | `js/laminas.js`; la miniatura de cada una está en `laminas/` con el mismo nombre que su `id` |
 | Los movimientos y los músculos que se iluminan | `js/movimientos.js`                                                                          |
+| Los puntos gatillo y las zonas de dolor        | `js/dolor.js`                                                                                |
 | Los créditos y la bibliografía                 | `index.html`, al final                                                                       |
 
-Al principio de `js/laminas.js` y de `js/movimientos.js` se explica qué es cada dato.
+Al principio de `js/laminas.js`, de `js/movimientos.js` y de `js/dolor.js` se explica qué es cada dato.
 
 Para probarlo en tu ordenador, abre un terminal en esta carpeta, ejecuta `python3 -m http.server` y entra en <http://localhost:8000>. Con doble clic en `index.html` no funciona.
 

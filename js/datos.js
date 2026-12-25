@@ -2,6 +2,7 @@
 import { json, descomprimir, decodificar, solapar } from './decodificar.js';
 import { MOVIMIENTOS, REGIONES } from './movimientos.js';
 import { LAMINAS } from './laminas.js';
+import { PUNTOS, ZONAS, REGIONES as CUERPO } from './dolor.js';
 
 export const CAPAS = [
   { id: 'huesos', n: 'Huesos', color: ['#ead6ab'], sis: ['huesos', 'dientes', 'cartilagos', 'discos', 'senos'] },
@@ -214,6 +215,23 @@ export class Atlas {
         movimiento: v.id,
       });
     for (const l of LAMINAS) mete(l.n, [l.s.n], 'Lámina · ' + l.s.n, 2.2, { lamina: l.id });
+    mete('¿Dónde duele?', ['dolor referido puntos gatillo mapa del dolor'], 'Dolor referido · Toca la zona', 2.6, { duele: '' });
+    for (const id in PUNTOS) {
+      const m = this.M[id],
+        n = PUNTOS[id].length;
+      mete(
+        m.n,
+        ['dolor referido punto gatillo puntos gatillo miofascial trigger point contractura', m.la, m.s],
+        `Dolor referido · ${n} ${n > 1 ? 'puntos' : 'punto'} gatillo`,
+        2.3,
+        { gatillo: id },
+      );
+    }
+    for (const z in ZONAS) {
+      const { n, r, s } = ZONAS[z],
+        lugar = CUERPO.find(c => c[0] === r)[1];
+      mete(n, ['dolor duele dolor referido', s, lugar], 'Dónde duele · ' + lugar, 2.1, { duele: z });
+    }
     const vistos = new Set();
     for (const p of this.P) {
       if (!p.q || this.deMusculo.has(p.gi) || vistos.has(p.n + p.sys)) continue;
@@ -256,6 +274,7 @@ export class Atlas {
         s += e.b.startsWith(w) ? 5 : (' ' + e.b).includes(' ' + w) ? 4 : e.b.includes(w) ? 2 : e.t.includes(' ' + w) ? 1.6 : 0.6;
       }
       if (s < 0) continue;
+      if (pal.length > 1 && e.t.includes(' ' + q)) s += 5; // con las palabras seguidas
       if (e.b === q) s += 8;
       else if (e.b.startsWith(q)) s += 3;
       R.push([s / pal.length + e.peso - e.b.length * 0.035, e]);

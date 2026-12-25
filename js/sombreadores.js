@@ -1,5 +1,7 @@
 // Programas GLSL del visor. El cuerpo se pinta como una lámina: cada material pasa de la tinta a la luz por
 // cuatro pigmentos, con grano de pincel, luz desde arriba a la izquierda y contorno de tinta (FS_FINAL).
+export const TRAZOS = 32; // los que caben a la vez en un mapa de dolor
+
 export const VS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 layout(location=0) in vec4 aPos;   // x, y, z (rejilla de 0,005 cm), pieza
@@ -148,12 +150,42 @@ export const FS_RAYOSX = `#version 300 es
 precision highp float; precision highp int;
 in vec3 vN, vP; flat in vec4 vA; flat in vec4 vB; flat in int vParte; in vec4 vCol, vSom, vTin, vLuz, vQ;
 uniform vec3 uOjo; uniform float uVelo, uClaro, uCuerpo; out vec4 o;
+#ifdef DOLOR
+// mapa de dolor: trazos gruesos sobre la piel, primero los de las zonas principales y luego los de las posibles
+uniform vec4 uZa[${TRAZOS}], uOnda; // un extremo y el radio · de dónde sale el dolor y hasta dónde ha llegado (cm)
+uniform vec3 uZb[${TRAZOS}], uZd[${TRAZOS}], uRojo; // el otro extremo · hacia dónde mira ahí la piel
+uniform ivec2 uZn; uniform float uGrano, uDetras; // cuántos de las principales y en total · separación del punteado (cm) · 1: lo que queda tapado
+vec3 azar(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+float nube(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); float s=0.;
+  for(int k=0;k<8;k++){ vec3 e=vec3(k&1,(k>>1)&1,k>>2), w=mix(1.-f,f,e); s+=w.x*w.y*w.z*azar(i+e).x; } return s; }
+// lo dentro que está de la mancha: 0 en el borde, 1 en el eje del trazo, negativo por fuera
+float mancha(int i,int n,vec3 N){ float d=9., g=1.;
+  for(;i<n;i++){ vec3 a=uZa[i].xyz, ab=uZb[i]-a, q=vP-a; float r=uZa[i].w, k=.55*r;
+    float e=length(q-ab*clamp(dot(q,ab)/max(dot(ab,ab),1e-5),0.,1.))-r; e+=clamp(-1.1-4.*dot(N,uZd[i]),0.,1.)*2.5*r; // no pasa a la otra cara
+    float w=clamp(.5+.5*(d-e)/k,0.,1.); d=mix(d,e,w)-k*w*(1.-w); g=mix(g,r,w); }
+  d=-d/g; return d>-.5&&d<.8?d+(nube(vP*2.1/g)-.5)*.34:d; }
+// punteado como a mano: bolitas repartidas por el espacio, que se ven donde las corta la piel
+float puntos(vec3 N,float c,float px,float grueso){ vec3 q=vP/c, b=floor(q-.5); float m=-1.;
+  for(int i=0;i<8;i++){ vec3 g=b+vec3(i&1,(i>>1)&1,i>>2), v=g+.5+(azar(g)-.5)*.5-q; float h=dot(v,N); m=max(m,.36*grueso*(1.-smoothstep(.25,.62,abs(h)))-length(v-h*N)); }
+  return clamp(m*c/px+.5,0.,1.); }
+#endif
 void main(){ vec3 N=normalize(vN), V=normalize(uOjo-vP); float f=pow(1.-abs(dot(N,V)),1.7);
   if(vB.w==0.&&vB.x>0.){ o=vec4(mix(mix(vSom.rgb,vCol.rgb,abs(dot(N,V))),vA.rgb,vA.a)*(.62+.5*abs(dot(N,V))),.94*(1.-vB.x)); return; } // sale: aún con cuerpo
   vec3 b=mix(vCol.rgb,vec3(dot(vCol.rgb,vec3(.33))),.45); b=mix(mix(b,vec3(.72,.80,.88),.45),mix(b,vSom.rgb*.92,.72),uClaro);
   float t=vA.a>0.?1.:0.; if(t>0.) b=mix(b,vA.rgb,vA.a);
   b*=(1.-min(uCuerpo*2.2,.62)*f)*mix(1.,.80+.24*max(dot(N,V),0.),min(uCuerpo*2.,1.)); // con más cuerpo, el borde se oscurece como un trazo
-  o=vec4(b,clamp((mix(.05,.13,t)+mix(.62,.80,t)*f+uClaro*(.03+.26*f)+uCuerpo*(1.+f))*uVelo+vB.y*.15,0.,.96)); }`;
+  o=vec4(b,clamp((mix(.05,.13,t)+mix(.62,.80,t)*f+uClaro*(.03+.26*f)+uCuerpo*(1.+f))*uVelo+vB.y*.15,0.,.96));
+#ifdef DOLOR
+  float px=max(length(fwidth(vP))*.7,1e-4), llega=smoothstep(0.,5.,uOnda.w-distance(vP,uOnda.xyz)), k=0.;
+  if(llega>0.&&(gl_FrontFacing||uDetras>.5)){
+    float d=mancha(0,uZn.x,N), liso=smoothstep(-.10,.16,d)*(.80+.20*smoothstep(.1,.7,d)), claro=0.;
+    if(uZn.y>uZn.x&&liso<.8){ d=mancha(uZn.x,uZn.y,N); if(d>-.2){ float L=log2(uGrano), c=exp2(floor(L)), m=smoothstep(.4,.6,fract(L)), g=mix(.5,1.,smoothstep(-.15,.45,d));
+      claro=.16*smoothstep(-.10,.16,d)+.84*step(-.12,d)*mix(m<1.?puntos(N,c,px,g):0.,m>0.?puntos(N,c*2.,px,g):0.,m); } }
+    k=max(liso,claro)*llega*mix(.86,.17,uDetras); }
+  if(uDetras>.5) o=vec4(uRojo,k);
+  else { float a=1.-(1.-o.a)*(1.-k); o=vec4((uRojo*(.72+.34*max(dot(N,V),0.))*k+o.rgb*o.a*(1.-k))/max(a,1e-3),a); }
+#endif
+}`;
 
 export const FS_NADA = `#version 300 es
 precision mediump float; out vec4 o; void main(){ o=vec4(1.); }`;

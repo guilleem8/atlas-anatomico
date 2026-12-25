@@ -56,6 +56,7 @@ export class Rotulos {
     this.M = motor;
     this.tocar = tocar;
     this.L = [];
+    this.marcas = [];
     this.svg = caja.querySelector('svg');
     this.sombra = svg('g', { class: 'halo' }, this.svg);
     this.lineas = svg('g', { class: 'guia' }, this.svg);
@@ -247,9 +248,33 @@ export class Rotulos {
     }
     if (this.ruta) this.#trazar();
     if (this.punto) this.#marcar();
+    for (const { b, p, n } of this.marcas) {
+      const [x, y] = M.proyectar(p),
+        d = p.map((q, i) => M.ojo[i] - q);
+      b.style.transform = `translate(${(x * M.cw).toFixed(1)}px,${(y * M.ch).toFixed(1)}px)`;
+      b.classList.toggle('detras', n[0] * d[0] + n[1] * d[1] + n[2] * d[2] < 0);
+    }
   }
   ocultar(si = true) {
     this.caja.classList.toggle('fuera', si);
+  }
+
+  // ---- puntos gatillo: [{ p: sitio, n: hacia dónde mira, texto: su número, activo, titulo, al: al tocarlo }]; sin número, un aspa
+  ponePuntos(L) {
+    for (const { b } of this.marcas) b.remove();
+    this.marcas = L.map(({ p, n, texto, activo, titulo, al }) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.tabIndex = -1;
+      b.className = 'gatillo' + (activo ? ' activo' : '');
+      b.title = titulo;
+      if (texto && !activo) b.textContent = texto;
+      else svg('path', { d: 'M5 5l14 14M19 5L5 19' }, svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, b));
+      b.addEventListener('click', al);
+      this.caja.append(b);
+      return { b, p, n };
+    });
+    if (L.length && this.M.VP) this.colocar();
   }
 
   // ---- flecha del recorrido (una por lado)

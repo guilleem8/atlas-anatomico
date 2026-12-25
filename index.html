@@ -5,11 +5,11 @@
     <title>Atlas anatómico 3D</title>
     <meta
       name="claude:search"
-      content="Atlas de anatomía humana en 3D para girar el cuerpo, encender y apagar capas (huesos, músculos, nervios, vasos, órganos, ligamentos, piel), tocar cualquier estructura para verla sola, con su nombre, sus partes y su función, o quitarla con un bisturí y ver lo que hay debajo. Incluye 91 láminas rotuladas por regiones, en el orden del atlas de Netter, y 73 movimientos animados, como la extensión del codo o la sentadilla, con los músculos que actúan resaltados. Se parece a Anatomy Learning: visor de anatomía, cuerpo humano interactivo, modelo anatómico."
+      content="Atlas de anatomía humana en 3D para girar el cuerpo, encender y apagar capas (huesos, músculos, nervios, vasos, órganos, ligamentos, piel), tocar cualquier estructura para verla sola, con su nombre, sus partes y su función, o quitarla con un bisturí. Incluye 91 láminas por regiones, en el orden del atlas de Netter, 73 movimientos animados con los músculos que actúan resaltados y el mapa del dolor referido de 194 puntos gatillo miofasciales (Travell y Simons), que también se busca por la zona que duele. Se parece a Anatomy Learning: cuerpo humano interactivo."
     />
     <meta
       name="description"
-      content="Cuerpo humano en 3D: enciende y apaga capas, toca cualquier estructura para ver su nombre y sus partes, y mira qué músculos hacen cada movimiento."
+      content="Cuerpo humano en 3D: enciende y apaga capas, toca cualquier estructura para ver su nombre y sus partes, y mira qué músculos hacen cada movimiento y a qué zonas mandan el dolor sus puntos gatillo."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/png" href="img/icono.png" />
@@ -42,7 +42,7 @@
         </button>
       </header>
 
-      <section id="panel" aria-label="Capas, láminas y movimientos">
+      <section id="panel" aria-label="Capas, láminas, movimientos y dolor">
         <button id="asa" type="button" aria-label="Cambiar la altura del panel"></button>
         <div id="busca">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -52,7 +52,7 @@
             id="busqueda"
             type="search"
             placeholder="Buscar por nombre"
-            aria-label="Buscar una estructura, una lámina o un movimiento"
+            aria-label="Buscar una estructura, una lámina, un movimiento o una zona que duele"
             autocomplete="off"
             spellcheck="false"
           />
@@ -61,10 +61,12 @@
           <button id="t-capas" type="button" role="tab" aria-selected="true" aria-controls="p-capas">Capas</button>
           <button id="t-lams" type="button" role="tab" aria-selected="false" aria-controls="p-lams">Láminas</button>
           <button id="t-movs" type="button" role="tab" aria-selected="false" aria-controls="p-movs">Movimientos</button>
+          <button id="t-dolor" type="button" role="tab" aria-selected="false" aria-controls="p-dolor">Dolor</button>
         </div>
         <div id="p-capas" class="cuerpo" role="tabpanel" aria-labelledby="t-capas"></div>
         <div id="p-lams" class="cuerpo" role="tabpanel" aria-labelledby="t-lams" hidden></div>
         <div id="p-movs" class="cuerpo" role="tabpanel" aria-labelledby="t-movs" hidden></div>
+        <div id="p-dolor" class="cuerpo" role="tabpanel" aria-labelledby="t-dolor" hidden></div>
         <div id="p-busca" class="cuerpo" aria-live="polite" hidden></div>
       </section>
 
@@ -150,6 +152,10 @@
         blanco, contorno de tinta y nombres con línea. Los dibujos salen del modelo 3D y los textos son propios. No se reproduce
         nada del libro y este atlas no tiene relación con su editorial.
       </p>
+      <p>
+        Los mapas de dolor recogen los patrones que describieron Travell y Simons. Las zonas están pintadas aquí desde cero, con
+        contornos aproximados.
+      </p>
       <h4>Para comparar y ampliar</h4>
       <ul>
         <li>
@@ -189,6 +195,12 @@
           >, 6.ª ed. Wolters Kluwer, 2024.
         </li>
         <li>
+          Donnelly, J. M. y otros.
+          <a href="https://shop.lww.com/p/9788417602024"
+            ><cite>Travell, Simons &amp; Simons. Dolor y disfunción miofascial. El manual de los puntos gatillo</cite></a
+          >, 3.ª ed. Wolters Kluwer, 2019. Para el dolor referido. La 4.ª ed. es de 2026.
+        </li>
+        <li>
           FIPAT. <a href="https://fipat.library.dal.ca/TA2"><cite lang="la">Terminologia Anatomica</cite></a
           >, 2.ª ed., 2019. Es la lista oficial de nombres, en latín y en inglés.
         </li>
@@ -201,12 +213,28 @@
           >, manual abierto: acción, origen e inserción de los músculos.
         </li>
         <li>Descripciones que acompañan a Z-Anatomy: nombres y partes de cada pieza.</li>
+        <li>
+          Zhai, T. y otros.
+          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11266154/"
+            ><cite lang="en"
+              >Advancing musculoskeletal diagnosis and therapy: a comprehensive review of trigger point theory and muscle pain
+              patterns</cite
+            ></a
+          >. Frontiers in Medicine, 2024. Patrones de dolor referido de la 3.ª edición del manual de Travell y Simons.
+        </li>
+        <li>
+          Pastore, E. A. y Katzman, W. B.
+          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3492521/"
+            ><cite lang="en">Recognizing myofascial pelvic pain in the female patient with chronic pelvic pain</cite></a
+          >. JOGNN, 2012. Dolor referido de la pelvis.
+        </li>
       </ul>
 
       <h3>Uso</h3>
       <p>
         Los movimientos son una simulación para estudiar: muestran qué músculos participan, no cuánta fuerza hace cada uno. Los
-        textos son generales y no sustituyen la opinión de un profesional sanitario.
+        mapas de dolor enseñan patrones habituales, que cambian de una persona a otra, y no bastan para un diagnóstico. Los textos
+        son generales y no sustituyen la opinión de un profesional sanitario.
       </p>
     </dialog>
     <script>

@@ -52,6 +52,7 @@ export class Motor {
     this.lejos = 0.3; // cuánto se aclara lo que queda al fondo
     this.solo = 0; // 1: la pieza se ve aislada y no recibe la sombra de las que faltan
     this.elegidas = [];
+    this.dolor = null; // mapa de dolor que se pinta sobre la piel (ponDolor)
     this.lienzos = new Map();
     this.objetivos = new Map();
     this.prog = {
@@ -241,6 +242,24 @@ export class Motor {
       c.sucia = this.sucio = true;
     }
   }
+  /** Pinta un mapa de dolor sobre la piel translúcida, o lo quita (null).
+   *  L: trazos { a, b: extremos, r: radio, d: hacia dónde mira la piel }, primero los n de las zonas principales
+   *  onda: de dónde sale el dolor y hasta dónde ha llegado [x, y, z, cm] · grano: separación del punteado, en píxeles CSS */
+  ponDolor(L, { n = L?.length, color = [0.8, 0.07, 0.13], onda = [0, 0, 0, 1e4], grano = 9 } = {}) {
+    L = L?.slice(0, S.TRAZOS);
+    this.dolor = L && {
+      a: new Float32Array(L.flatMap(t => [...t.a, t.r])),
+      b: new Float32Array(L.flatMap(t => t.b)),
+      d: new Float32Array(L.flatMap(t => t.d)),
+      n: Math.min(n, L.length),
+      total: L.length,
+      color,
+      onda,
+      grano,
+    };
+    if (L) this.prog.dolor ??= this.#prog(S.VS, S.FS_RAYOSX, ['COLOR', 'DOLOR']);
+    this.sucio = true;
+  }
   postura(p) {
     this.esq.poner(p);
     this.huesosSucios = this.sucio = true;
@@ -275,7 +294,8 @@ export class Motor {
     for (const c of capas) {
       const L = this.#listas(c)[modo];
       if (!L.length) continue;
-      const q = c.m ? prM : c.geo.clase === 'hueso' ? prH : pr;
+      const piel = c.nombre === 'piel',
+        q = c.m ? prM : c.geo.clase === 'hueso' ? prH : piel && this.dolor && pr === this.prog.velo ? this.prog.dolor : pr;
       this.#usar(q);
       if (q.u.uCentro) {
         gl.activeTexture(gl.TEXTURE3);
@@ -284,7 +304,7 @@ export class Motor {
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, c.tex);
       gl.bindVertexArray(c.vao);
-      gl.uniform1f(q.u.uDelante, c.nombre === 'piel' ? 0.6 : 0);
+      gl.uniform1f(q.u.uDelante, piel ? 0.6 : 0);
       let lado = -1;
       for (const [l, a, n] of L) {
         if (l !== lado) {
@@ -326,6 +346,17 @@ export class Motor {
       gl.uniform1f(u.uVelo, this.velo);
       gl.uniform1f(u.uClaro, this.claro);
       gl.uniform1f(u.uCuerpo, this.cuerpo);
+    }
+    if (u.uGrano) {
+      const d = this.dolor;
+      gl.uniform4fv(u['uZa[0]'], d.a);
+      gl.uniform3fv(u['uZb[0]'], d.b);
+      gl.uniform3fv(u['uZd[0]'], d.d);
+      gl.uniform2i(u.uZn, d.n, d.total);
+      gl.uniform3fv(u.uRojo, d.color);
+      gl.uniform4fv(u.uOnda, d.onda);
+      gl.uniform1f(u.uGrano, (d.grano * this.cam.dist) / this.escala);
+      gl.uniform1f(u.uDetras, this.detras ? 1 : 0);
     }
   }
   #preparar() {
@@ -581,6 +612,15 @@ export class Motor {
       gl.depthMask(false);
       this.cuerpo = t[0].m ? 0 : this.tandas;
       this.#dibujar(VELO, this.prog.velo, this.prog.veloM, this.prog.velo, t);
+      // las zonas de dolor que quedan detrás del cuerpo, o de un brazo, se adivinan a través
+      const piel = this.dolor && t.find(c => c.nombre === 'piel');
+      if (piel) {
+        this.detras = true;
+        gl.depthFunc(gl.GREATER);
+        this.#dibujar(VELO, this.prog.velo, this.prog.veloM, this.prog.velo, [piel]);
+        gl.depthFunc(gl.LEQUAL);
+        this.detras = false;
+      }
       gl.depthMask(true);
       gl.disable(gl.BLEND);
       otra = true;
@@ -671,8 +711,9 @@ export class Motor {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     };
   }
-  /** pieza bajo un punto en píxeles CSS → { c, i, l, p: punto de la superficie } o null */
-  senalar(x, y) {
+  /** pieza bajo un punto en píxeles CSS → { c, i, l, p: punto de la superficie } o null.
+   *  Lo translúcido solo cuenta si no hay nada opaco; con antes = VELO, al revés */
+  senalar(x, y, antes = OPACO) {
     if (!this.VP) return null;
     const gl = this.gl,
       n = 5,
@@ -699,10 +740,10 @@ export class Motor {
         }
       return m;
     };
-    this.#dibujar(OPACO, this.prog.id, this.prog.idM);
+    this.#dibujar(antes, this.prog.id, this.prog.idM);
     let m = lee();
     if (m === null) {
-      this.#dibujar(VELO, this.prog.id, this.prog.idM);
+      this.#dibujar(antes === VELO ? OPACO : VELO, this.prog.id, this.prog.idM);
       m = lee();
     }
     const z = new Uint8Array(4);
@@ -896,13 +937,14 @@ export class Motor {
     }
     return m;
   }
-  /** piezas visibles con su área en pantalla y un punto de anclaje en el espacio */
-  visibles(ancho = 220) {
+  /** piezas visibles con su área en pantalla y un punto de anclaje en el espacio; velos: cuenta también lo translúcido */
+  visibles(ancho = 220, velos = false) {
     const gl = this.gl,
       w = ancho,
       h = Math.max(8, Math.round((ancho * this.ch) / this.cw));
     const fin = this.#pasadaId(this.#lienzoId(w, h), this.VP);
     this.#dibujar(OPACO, this.prog.id, this.prog.idM);
+    if (velos) this.#dibujar(VELO, this.prog.id, this.prog.idM);
     const b = new Uint8Array(w * h * 4),
       z = new Uint8Array(w * h * 4);
     gl.readBuffer(gl.COLOR_ATTACHMENT0);
