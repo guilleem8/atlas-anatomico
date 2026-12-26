@@ -1,6 +1,6 @@
 # Atlas anatómico 3D
 
-Cuerpo humano en 3D para estudiar anatomía desde el navegador, en el ordenador o en el móvil. Tiene 2166 estructuras, 188 músculos, 91 láminas, 73 movimientos, el dolor referido de 194 puntos gatillo, las lesiones de 37 nervios y raíces, y 128 fichas de exploración física.
+Cuerpo humano en 3D para estudiar anatomía desde el navegador, en el ordenador o en el móvil. Tiene 2166 estructuras, 188 músculos, 91 láminas, 73 movimientos, el dolor referido de 194 puntos gatillo, las lesiones de 37 nervios y raíces, 128 fichas de exploración física y 58 lesiones frecuentes.
 
 **[Abrir el atlas](https://guilleem8.github.io/atlas-anatomico/)**
 
@@ -11,6 +11,7 @@ Cuerpo humano en 3D para estudiar anatomía desde el navegador, en el ordenador 
 - **Dolor:** elige un punto gatillo para ver a qué zonas manda el dolor, o toca donde duele para ver de qué músculos puede venir.
 - **Nervios:** elige un nervio o una raíz para ver qué músculos fallan, qué piel se duerme y cómo se comprueba, o toca dónde se te duerme. Cada ficha lleva sus fuentes.
 - **Exploración:** 66 pruebas, 26 movimientos para medir la fuerza y 36 puntos para palpar. La figura se coloca en su postura y se ven las manos de quien explora. De cada prueba se dice cuánto te puedes fiar.
+- **Lesiones:** 58 lesiones frecuentes, del hombro al pie. Se ve qué se rompe y se explica cómo pasa, qué se nota, cómo se comprueba y qué se suele hacer.
 - **Bisturí:** quita lo que toques para ver qué hay debajo.
 - **Examen:** diez preguntas de la zona que elijas sobre nombres, nervios, inserciones y movimientos. Las que fallas vuelven a salir y se guardan en tu navegador para otro día.
 
@@ -29,10 +30,11 @@ La web se actualiza sola unos minutos después de cada cambio en este repositori
 | Los puntos gatillo y las zonas de dolor        | `js/dolor.js`                                                                                         |
 | Las lesiones de nervios                        | `js/nervios.js`; las fuentes que citan sus fichas están en `js/fuentes.js`                            |
 | La exploración: pruebas, fuerza y palpación    | `js/pruebas.js`, `js/fuerza.js` y `js/palpacion.js`; las posturas que se repiten, en `js/posturas.js` |
+| Las lesiones frecuentes                        | `js/lesiones.js`                                                                                      |
 | Qué pregunta el examen                         | `js/examen.js`; las respuestas salen de los textos de `datos/contenido.json`                          |
 | Los créditos y la bibliografía                 | `index.html`, al final                                                                                |
 
-Al principio de `js/laminas.js`, `js/movimientos.js`, `js/dolor.js`, `js/nervios.js`, `js/pruebas.js`, `js/fuentes.js` y `js/examen.js` se explica qué es cada dato.
+Al principio de `js/laminas.js`, `js/movimientos.js`, `js/dolor.js`, `js/nervios.js`, `js/pruebas.js`, `js/lesiones.js`, `js/fuentes.js` y `js/examen.js` se explica qué es cada dato.
 
 Para probarlo en tu ordenador, abre un terminal en esta carpeta, ejecuta `python3 -m http.server` y entra en <http://localhost:8000>. Con doble clic en `index.html` no funciona.
 

@@ -2427,6 +2427,7 @@ function pintarSalientes() {
     ['dolor', 'gatillo', E.dolor?.gatillo],
     ['nervios', 'caso', clinica?.abierto],
     ['explora', 'caso', clinica?.abierto],
+    ['lesiones', 'caso', clinica?.abierto],
   ])
     for (const b of $('p-' + p).querySelectorAll(`[data-${dato}]`)) {
       const si = id === b.dataset[dato];
@@ -2441,6 +2442,7 @@ const PESTANAS = ['capas', 'lams', 'movs', 'clinica'],
     ['dolor', 'Dolor'],
     ['nervios', 'Nervios'],
     ['explora', 'Exploración'],
+    ['lesiones', 'Lesiones'],
   ];
 /** abre una pestaña del panel y, en la de clínica, una de sus partes */
 function pestana(p, parte = E.parte) {
@@ -2825,6 +2827,7 @@ function fichaMusculo(s) {
       ),
     siHay(clinica.deMusculo(m.id, s.izq), 'Lesiones que lo dejan sin fuerza'),
     siHay(clinica.exploraMusculo(m.id, s.izq), 'Cómo se explora'),
+    siHay(clinica.lesionaMusculo(m.id, s.izq), 'Lesiones frecuentes'),
     ...referencias(s),
     herramientas(s),
   ];
@@ -2890,6 +2893,7 @@ function fichaPieza(s) {
     hu?.[0].length && seccion('Músculos que nacen aquí', musculos(hu[0], s.izq)),
     hu?.[1].length && seccion('Músculos que se insertan aquí', musculos(hu[1], s.izq)),
     siHay(clinica.exploraPieza(q[2], s.izq), 'Cómo se explora'),
+    siHay(clinica.lesionaPieza(q[2], s.izq), 'Lesiones frecuentes'),
     otros.length > 0 &&
       h('details', {}, h('summary', {}, `Más en ${g[1].toLowerCase()} (${otros.length})`), enlaces(otros, s.izq)),
     ...referencias(s),

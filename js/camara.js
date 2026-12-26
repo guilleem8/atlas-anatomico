@@ -20,6 +20,16 @@ export class Camara {
     on('pointermove', e => this.#mueve(e));
     on('pointerup', e => this.#sube(e));
     on('pointercancel', e => this.#sube(e, true));
+    on(
+      'touchend',
+      e => {
+        // el clic que el navegador añade tras el toque caería en el nombre o el botón que acaba de aparecer bajo el dedo
+        if (!e.cancelable) return;
+        e.preventDefault();
+        lienzo.focus({ preventScroll: true }); // y cierra el teclado del buscador, como haría ese clic
+      },
+      { passive: false },
+    );
     on('pointerleave', () => {
       if (!this.dedos.size) this.al.pasar(null);
     });

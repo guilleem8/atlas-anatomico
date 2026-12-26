@@ -1280,7 +1280,7 @@ summary::-webkit-details-marker {
 }
 #partes button {
   flex: 1 1 auto;
-  padding: 0 7px;
+  padding: 0 4px;
   font-size: 14px;
 }
 /* las tres formas de explorar: más discretas, que ya van debajo de otras pestañas */
@@ -2089,6 +2089,12 @@ a {
 @media (min-width: 640px) and (max-width: 1079px) {
   h1 {
     font-size: 18px;
+  }
+  #partes {
+    margin-inline: 14px;
+  }
+  #partes button {
+    font-size: 13px;
   }
   .mandos > button {
     padding: 0 11px;

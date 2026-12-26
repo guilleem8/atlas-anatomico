@@ -332,6 +332,7 @@ export function casosDeNervio(A, U) {
         ),
       ),
       A.siHay(U.exploran('nervio-' + s.id, s.izq), 'Míralo en la figura'),
+      A.siHay(U.lesionan('nervio-' + s.id, s.izq), 'Lesiones relacionadas'),
       q.causas && h('section', {}, h('h3', {}, 'Por qué pasa'), h('p', {}, q.causas)),
       q.ojo &&
         h(

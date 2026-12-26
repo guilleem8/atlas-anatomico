@@ -5,6 +5,7 @@ import { LAMINAS } from './laminas.js';
 import { PUNTOS, ZONAS, REGIONES as CUERPO } from './dolor.js';
 import { NERVIOS, GRUPOS } from './nervios.js';
 import { EXPLORACION, REGIONES as LUGARES, TIPOS } from './exploracion.js';
+import { LESIONES, GRUPOS_LESION } from './lesiones.js';
 
 export const CAPAS = [
   { id: 'huesos', n: 'Huesos', color: ['#ead6ab'], sis: ['huesos', 'dientes', 'cartilagos', 'discos', 'senos'] },
@@ -201,7 +202,7 @@ export class Atlas {
       mete = (n, otros, sub, peso, dato) => {
         const b = llano(n),
           t = [b, ...otros.filter(Boolean).map(llano)];
-        I.push({ n, sub, peso, dato, b, t: ' ' + t.join(' · ') });
+        I.push({ n, sub, peso, dato, b, t: ` ${t.join(' · ')} · ` });
       },
       G = this.grupos;
     for (const m of this.musculos)
@@ -217,7 +218,9 @@ export class Atlas {
         movimiento: v.id,
       });
     for (const l of LAMINAS) mete(l.n, [l.s.n], 'Lámina · ' + l.s.n, 2.2, { lamina: l.id });
-    mete('¿Dónde duele?', ['dolor referido puntos gatillo mapa del dolor'], 'Dolor referido · Toca la zona', 2.6, { duele: '' });
+    mete('¿Dónde duele?', ['dolor', 'dolor referido puntos gatillo mapa del dolor'], 'Dolor referido · Toca la zona', 5.2, {
+      duele: '',
+    });
     mete('Examen', ['preguntas test repasar estudiar practicar cuestionario'], 'Preguntas para repasar', 2.6, { examen: true });
     for (const id in PUNTOS) {
       const m = this.M[id],
@@ -233,7 +236,7 @@ export class Atlas {
     for (const z in ZONAS) {
       const { n, r, s } = ZONAS[z],
         lugar = CUERPO.find(c => c[0] === r)[1];
-      mete(n, ['dolor duele dolor referido', s, lugar], 'Dónde duele · ' + lugar, 2.1, { duele: z });
+      mete(n, [`dolor duele dolor referido ${lugar}`, s], 'Dónde duele · ' + lugar, 2.1, { duele: z });
     }
     mete(
       '¿Dónde se te duerme?',
@@ -265,10 +268,21 @@ export class Atlas {
         de = (...campos) => e.niveles.flatMap(q => campos.map(c => q[c]));
       mete(
         e.n,
-        [...new Set([e.sub, lugar, palabras, ...de('alias', 'c', 'busca')])],
+        [...new Set([e.sub, `${palabras} ${lugar}`, ...de('alias', 'c', 'busca')])],
         [tipo, lugar, e.sub].filter(Boolean).join(' · '),
         2.2,
         { caso: 'explora-' + id },
+      );
+    }
+    for (const id in LESIONES) {
+      const e = LESIONES[id],
+        lugar = GRUPOS_LESION.find(g => g[0] === e.g)[1];
+      mete(
+        e.n,
+        [e.sub, `lesión lesiones frecuentes ${lugar}`, e.busca, ...e.niveles.map(q => q.c)],
+        ['Lesión', lugar, e.sub].filter(Boolean).join(' · '),
+        2.7,
+        { caso: 'lesion-' + id },
       );
     }
     const vistos = new Set();
@@ -301,24 +315,38 @@ export class Atlas {
     const q = llano(texto).trim();
     if (q.length < 2) return [];
     const pal = q.split(/\s+/),
+      enteras = pal.map(w => new RegExp(`(^|[^a-z0-9])${w.replace(/[^a-z0-9]/g, '\\$&')}([^a-z0-9]|$)`)),
       R = [];
     for (const e of this.indice()) {
       let s = 0;
-      for (const w of pal) {
-        const i = e.t.indexOf(w);
-        if (i < 0) {
+      for (const [k, w] of pal.entries()) {
+        if (!e.t.includes(w)) {
           s = -1;
           break;
         }
-        s += e.b.startsWith(w) ? 5 : (' ' + e.b).includes(' ' + w) ? 4 : e.b.includes(w) ? 2 : e.t.includes(' ' + w) ? 1.6 : 0.6;
+        s += e.b.startsWith(w)
+          ? 5
+          : (' ' + e.b).includes(' ' + w)
+            ? 4
+            : enteras[k].test(e.t)
+              ? 3
+              : e.b.includes(w) && w.length > 3 // tres letras sueltas dentro de un nombre dicen poco: «lca» no es el calcáneo
+                ? 2
+                : e.t.includes(' ' + w)
+                  ? 1.6
+                  : 0.6;
       }
       if (s < 0) continue;
       if (pal.length > 1 && e.t.includes(' ' + q)) s += 5; // con las palabras seguidas
       if (e.b === q) s += 8;
       else if (e.b.startsWith(q)) s += 3;
+      else if (pal.length < 2 && e.t.includes(` · ${q} · `)) s += 2.5; // es otro de sus nombres
       R.push([s / pal.length + e.peso - e.b.length * 0.035, e]);
     }
-    return R.sort((a, b) => b[0] - a[0])
+    const mejor = (a, b) => b[0] - a[0],
+      veces = {};
+    for (const x of R.sort(mejor)) if ((veces[x[1].b] = (veces[x[1].b] || 0) + 1) > 2) x[0] -= 6; // «Cuello» es parte de muchos huesos
+    return R.sort(mejor)
       .slice(0, max)
       .map(x => x[1]);
   }

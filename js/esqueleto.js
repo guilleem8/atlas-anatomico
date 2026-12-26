@@ -41,6 +41,7 @@ const entre = (a, b) => {
 const REPOSO = { q: [0, 0, 0, 1], t: [0, 0, 0] };
 const entorno = (q, c, d = [0, 0, 0]) => ({ q, t: menos(mas(c, d), giro(q, c)) });
 const comp = (A, B) => ({ q: qMul(A.q, B.q), t: mas(giro(A.q, B.t), A.t) });
+const inversa = ({ q: [x, y, z, w], t }) => ({ q: [-x, -y, -z, w], t: esc(giro([-x, -y, -z, w], t), -1) });
 export const aplicar = (G, p) => mas(giro(G.q, p), G.t);
 
 // reparto por nivel vertebral (grados relativos): flexo-extensión, inclinación, rotación
@@ -115,6 +116,8 @@ export class Esqueleto {
    * postura: { tronco:[flex,incl,rot], cuello:[…], mandibula:[apertura,avance,lateral], hioides:cm,
    *            der:{…}, izq:{…} }  — todo en grados salvo los desplazamientos (cm): traslado, hioides, rotula y los cajones
    *            raiz: dónde se coloca todo el cuerpo, como { q, t }, en vez de pelvis y traslado
+   *            roto: { articulación: { t: [x,y,z], g: grados, eje, c: centro } }, lo que se desplaza en una fractura o en una luxación.
+   *            Va en der o en izq; los niveles de la columna, fuera, y ahí g es flexión
    */
   poner(P) {
     const G = this.G,
@@ -124,7 +127,10 @@ export class Esqueleto {
       Z = [0, 0, 1];
     const [tf, ti, tr] = P.tronco || [0, 0, 0],
       [cf, ci, cr] = P.cuello || [0, 0, 0];
-    const vert = (j, f, a, r) => entorno(qMul(qMul(qEje(j.r, r), qEje(j.a, a)), qEje(j.f, f)), j.c);
+    const vert = (j, f, a, r) => {
+      const { g = 0, t } = P.roto?.[j.n] || {};
+      return entorno(qMul(qMul(qEje(j.r, r), qEje(j.a, a)), qEje(j.f, f + g)), j.c, t);
+    };
     G[0] = REPOSO;
     if (P.pelvis)
       G[0] = entorno(qMul(qEje(X, P.pelvis[0]), qMul(qEje(Z, P.pelvis[1] || 0), qEje(Y, -(P.pelvis[2] || 0)))), [0, 86, -0.5]);
@@ -187,6 +193,12 @@ export class Esqueleto {
     const padre = n => refl(G[ix[n]]),
       W = {};
     const pon = (n, T) => {
+      const j = J[ix[n]],
+        f = p.roto?.[n];
+      if (f) {
+        const B = W[j.p] || padre(j.p);
+        T = comp(comp(comp(B, entorno(qEje(uni(f.eje || j.f), f.g || 0), f.c || j.c, f.t)), inversa(B)), T);
+      }
       W[n] = T;
       G[ix[n] + (lado ? NR : 0)] = refl(T);
     };
@@ -228,7 +240,7 @@ export class Esqueleto {
     // ---- húmero: se orienta respecto al tórax y su centro viaja con la escápula
     const h = p.hombro || {},
       jh = J[ix.gh],
-      c1 = aplicar(S, jh.c);
+      c1 = aplicar(p.roto?.scap ? comp(inversa(T5), W.scap) : S, jh.c);
     // elevación en un plano: 0 = frontal (abducción), 90 = sagital (flexión)
     const pl = (h.plano ?? 0) * D,
       ax = uni([-Math.sin(pl), 0, -Math.cos(pl)]);
@@ -303,4 +315,4 @@ export class Esqueleto {
     pon('eye', comp(padre('C0-C1'), entorno(qMul(qEje([0, 1, 0], o[0]), qEje([1, 0, 0], -o[1])), J[ix.eye].c)));
   }
 }
-export { giro, mas, menos, esc, prod, punto, uni };
+export { giro, mas, menos, esc, prod, punto, uni, qEje, entorno };

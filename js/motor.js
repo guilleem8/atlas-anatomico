@@ -18,6 +18,9 @@ function mul(a, b) {
   return o;
 }
 
+// lo que le puede pasar a una pieza, con el número que lleva en el sombreador
+const TIPOS_DANO = { zona: 0, corte: 1, bulto: 2, fractura: 3, aplasta: 4, aparta: 6 };
+
 export class Motor {
   constructor(lienzo, paleta, esq) {
     const gl = (this.gl = lienzo.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }));
@@ -114,7 +117,11 @@ export class Motor {
       const a = gl.getActiveUniform(p, i);
       u[a.name] = gl.getUniformLocation(p, a.name);
     }
-    return { p, u };
+    return { p, u, vs, fs, defs };
+  }
+  /** la variante de un programa que sabe dibujar daños; se compila la primera vez que hace falta */
+  #conDano(q) {
+    return (q.dano ??= this.#prog(q.vs, q.fs, [...q.defs, 'DANO']));
   }
   #tex(w, h, fi, f, t, datos, filtro) {
     const gl = this.gl,
@@ -261,6 +268,31 @@ export class Motor {
     if (L) this.prog.dolor ??= this.#prog(S.VS, S.FS_RAYOSX, ['COLOR', 'DOLOR']);
     this.sucio = true;
   }
+  /** Dibuja daños sobre las piezas, o los quita (null). Cada uno: { c, i, l: la pieza y su lado, tipo: uno de TIPOS_DANO,
+   *  p: sitio en reposo y sin reflejar, r: radio, n: hacia dónde, w: medio ancho del hueco, lo que abulta, lo que se aplasta o la
+   *  fuerza del rojo, sigue: segmento con el que se mueve lo que queda al otro lado de la fractura, mueve: { q, t }, lo que se
+   *  desplaza ese trozo, h: altura de la vértebra que se aplasta } */
+  ponDano(L) {
+    if (!L && !this.hayDano) return;
+    this.hayDano = !!L;
+    this.sucio = true;
+    for (const c of this.capas) {
+      const D = L?.filter(d => d.c === c) || [];
+      c.dano =
+        D.length &&
+        [0, 1].map(l => {
+          const M = D.filter(d => d.l === l).slice(0, S.DANOS);
+          return {
+            n: M.length,
+            q: new Int32Array(M.flatMap(d => [d.i, TIPOS_DANO[d.tipo], d.sigue ?? -1, d.mueve ? 1 : 0])),
+            a: new Float32Array(M.flatMap(d => [...d.p, d.r])),
+            b: new Float32Array(M.flatMap(d => [...(d.n || [0, 0, 0]), d.w])),
+            c: new Float32Array(M.flatMap(d => d.mueve?.q || [0, 0, 0, 1])),
+            d: new Float32Array(M.flatMap(d => [...(d.mueve?.t || [d.h || 0, 0, 0]), 0])),
+          };
+        });
+    }
+  }
   postura(p) {
     this.esq.poner(p);
     this.huesosSucios = this.sucio = true;
@@ -331,8 +363,9 @@ export class Motor {
     for (const c of capas) {
       const L = this.#listas(c)[modo];
       if (!L.length) continue;
-      const piel = c.nombre === 'piel',
-        q = c.m ? prM : c.geo.clase === 'hueso' ? prH : piel && this.dolor && pr === this.prog.velo ? this.prog.dolor : pr;
+      const piel = c.nombre === 'piel';
+      let q = c.m ? prM : c.geo.clase === 'hueso' ? prH : piel && this.dolor && pr === this.prog.velo ? this.prog.dolor : pr;
+      if (c.dano && q.fs !== S.FS_RAYOSX) q = this.#conDano(q);
       this.#usar(q);
       if (q.u.uCentro) {
         gl.activeTexture(gl.TEXTURE3);
@@ -349,6 +382,17 @@ export class Motor {
           gl.uniform1f(q.u.uLado, l);
           gl.frontFace(l ? gl.CW : gl.CCW);
           if (q.u.uCapa) gl.uniform1f(q.u.uCapa, c.k * 2 + l);
+          if (q.u.uDn) {
+            const d = c.dano[l];
+            gl.uniform1i(q.u.uDn, d.n);
+            if (d.n) {
+              gl.uniform4iv(q.u['uDq[0]'], d.q);
+              gl.uniform4fv(q.u['uDa[0]'], d.a);
+              gl.uniform4fv(q.u['uDb[0]'], d.b);
+              if (q.u['uDc[0]']) gl.uniform4fv(q.u['uDc[0]'], d.c);
+              if (q.u['uDd[0]']) gl.uniform4fv(q.u['uDd[0]'], d.d);
+            }
+          }
         }
         gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, a * 4);
       }

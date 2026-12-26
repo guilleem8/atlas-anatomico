@@ -5,11 +5,11 @@
     <title>Atlas anatómico 3D</title>
     <meta
       name="claude:search"
-      content="Atlas de anatomía humana en 3D para girar el cuerpo, encender y apagar capas (huesos, músculos, nervios, vasos, órganos, ligamentos, piel), tocar cualquier estructura para verla sola, con su nombre, sus partes y su función, o quitarla con un bisturí. Incluye 91 láminas, 73 movimientos animados con los músculos que actúan, el dolor referido de 194 puntos gatillo, las lesiones de nervios y raíces, la exploración física con las manos sobre el cuerpo (pruebas, fuerza y palpación) y un examen por zonas. Para estudiar medicina o fisioterapia. Se parece a Anatomy Learning."
+      content="Atlas de anatomía humana en 3D para girar el cuerpo, encender y apagar capas (huesos, músculos, nervios, vasos, órganos, ligamentos, piel), tocar cualquier estructura para verla sola, con su nombre, sus partes y su función, o quitarla con un bisturí. Incluye 91 láminas, 73 movimientos animados con los músculos que actúan, el dolor referido de 194 puntos gatillo, lesiones de nervios y raíces, 58 lesiones frecuentes, exploración física con las manos sobre el cuerpo (pruebas, fuerza y palpación) y un examen por zonas. Para estudiar medicina o fisioterapia. Se parece a Anatomy Learning."
     />
     <meta
       name="description"
-      content="Cuerpo humano en 3D: enciende y apaga capas, toca cualquier estructura para ver su nombre y sus partes, y mira qué músculos hacen cada movimiento, a qué zonas mandan el dolor, qué falla cuando se daña un nervio y cómo se explora cada zona."
+      content="Cuerpo humano en 3D: enciende y apaga capas, toca cualquier estructura para ver su nombre y sus partes, y mira qué músculos hacen cada movimiento, a qué zonas mandan el dolor, qué falla cuando se daña un nervio, cómo se explora cada zona y qué se rompe en las lesiones frecuentes."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/png" href="img/icono.png" />
@@ -72,6 +72,7 @@
           <div id="p-dolor"></div>
           <div id="p-nervios" hidden></div>
           <div id="p-explora" hidden></div>
+          <div id="p-lesiones" hidden></div>
         </div>
         <div id="p-busca" class="cuerpo" aria-live="polite" hidden></div>
       </section>
@@ -257,8 +258,8 @@
           >. JOGNN, 2012. Dolor referido de la pelvis.
         </li>
         <li>
-          Nervios y exploración: artículos médicos de PubMed y PubMed Central. Cada ficha termina con los suyos, con enlace. Si de
-          alguno solo se ha leído el resumen, se dice.
+          Nervios, exploración y lesiones: artículos médicos de PubMed y PubMed Central. Cada ficha termina con los suyos, con
+          enlace. Si de alguno solo se ha leído el resumen, se dice.
         </li>
       </ul>
 
@@ -268,8 +269,9 @@
         mapas de dolor enseñan patrones habituales, que cambian de una persona a otra, y no bastan para un diagnóstico. Las fichas
         de nervios cuentan lo que puede fallar: en una persona no suele fallar todo a la vez, y el borde de la piel dormida cambia
         de unas a otras. Las de exploración enseñan cómo se coloca cada mano, pero explorar se aprende con alguien al lado que
-        sepa hacerlo, y una sola prueba no basta para confirmar ni descartar una lesión. El examen pregunta lo que dicen las
-        fichas, y lo que fallas se guarda solo en este navegador.
+        sepa hacerlo, y una sola prueba no basta para confirmar ni descartar una lesión. Las de lesiones dibujan el daño más
+        típico y cuentan lo que se suele hacer, pero cada persona es distinta. El examen pregunta lo que dicen las fichas, y lo
+        que fallas se guarda solo en este navegador.
       </p>
       <p>
         Los textos son para estudiar. Están escritos a partir de las fuentes que se citan, no los ha revisado un profesional

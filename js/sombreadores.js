@@ -1,6 +1,34 @@
 // Programas GLSL del visor. El cuerpo se pinta como una lámina: cada material pasa de la tinta a la luz por
 // cuatro pigmentos, con grano de pincel, luz desde arriba a la izquierda y contorno de tinta (FS_FINAL).
 export const TRAZOS = 32; // los que caben a la vez en un mapa de dolor
+export const DANOS = 8; // los que caben a la vez en una capa y un lado del cuerpo
+
+// Daños que se dibujan sobre las piezas (ponDano, en motor.js). De cada uno: uDq: pieza, qué le pasa, segmento al que sigue lo
+// que queda al otro lado de una fractura (-1: ninguno) y si ese trozo se mueve · uDa: sitio en reposo y radio · uDb: hacia dónde
+// y medio ancho del hueco, o cuánto abulta · uDc y uDd: giro y desplazamiento del trozo que se
+// mueve, o la altura de la vértebra.
+// Qué le pasa: 0, zona enrojecida · 1, rotura, con las fibras deshilachadas · 2, bulto · 3, fractura · 4, aplastamiento en cuña ·
+// 6, fuera de su sitio, sin romperse. Los impares dejan un hueco
+const DANO = `
+#ifdef DANO
+uniform int uDn; uniform ivec4 uDq[${DANOS}]; uniform vec4 uDa[${DANOS}], uDb[${DANOS}], uDc[${DANOS}], uDd[${DANOS}];
+#endif
+`;
+const HUECO = `
+#ifdef DANO
+in vec3 vR;
+float hD(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
+float rD(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(mix(hD(i),hD(i+vec3(1,0,0)),f.x),mix(hD(i+vec3(0,1,0)),hD(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hD(i+vec3(0,0,1)),hD(i+vec3(1,0,1)),f.x),mix(hD(i+vec3(0,1,1)),hD(i+vec3(1,1,1)),f.x),f.y),f.z); }
+// lo que falta para caer en el hueco de una rotura (cm): negativo, dentro; 1e3 si la pieza no está rota
+float hueco(){ float m=1e3;
+  for(int i=0;i<uDn;i++) if(uDq[i].x==vParte&&(uDq[i].y&1)==1){ vec3 q=vR-uDa[i].xyz, n=uDb[i].xyz; float s=dot(q,n), w=uDb[i].w; q-=n*s;
+    float f=uDq[i].y==1?(rD(q*6.5+3.)-.5)*w*1.5+(rD(q*17.+9.)-.5)*w*1.3:(rD(vR*2.6+5.)-.5)*.42+(rD(vR*8.)-.5)*.16; // cada fibra se rompe a su altura
+    m=min(m,max(abs(s+f)-w,length(q)-uDa[i].w+(rD(vR*5.)-.5)*.3*min(1.,uDa[i].w))); }
+  return m; }
+#endif
+`;
 
 export const VS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
@@ -17,6 +45,10 @@ uniform sampler2D uHuesos, uEstado, uPal, uCentro;
 uniform vec4 uAire;                // respiración: amplitud, –, –, –
 uniform vec3 uQuita;               // hacia dónde sale lo que se quita con el bisturí (cm)
 uniform vec3 uOjo; uniform float uDelante; // cm que se adelanta en profundidad, sin moverse: la piel tapa lo que roza
+${DANO}
+#ifdef DANO
+out vec3 vR; // sitio en reposo
+#endif
 out vec3 vN, vP; flat out vec4 vA; flat out vec4 vB; flat out int vParte;
 #ifdef COLOR
 out vec4 vCol, vSom, vTin, vLuz; out vec4 vQ;
@@ -44,6 +76,17 @@ void main(){
 #ifdef COLOR
   vQ=vec4(p-texelFetch(uCentro,ivec2(parte,0),0).xyz,aNrm.z/63.);
 #endif
+  int sigue=-1;
+#ifdef DANO
+  vR=p;
+  for(int i=0;i<uDn;i++) if(uDq[i].x==parte){ vec3 q=p-uDa[i].xyz, b=uDb[i].xyz; float h=length(q);
+    if(uDq[i].y==2){ float t=min(h/uDa[i].w,1.), k=uDb[i].w; if(dot(b,b)<.1) b=n;
+      n+=k*6.*t*(1.-t)/uDa[i].w*max(dot(b,n),0.)*(q/max(h,1e-4)-n*dot(n,q)/max(h,1e-4)); p+=b*k*(1.-t*t*(3.-2.*t)); }
+    else if(uDq[i].y==4){ float t=clamp(dot(q,b)/uDa[i].w,0.,1.), k=max(q.y,0.)*uDb[i].w*(1.-smoothstep(uDd[i].x,uDd[i].x+.9,q.y)); // cuanto más lejos de p, más baja lo de arriba
+      if(q.y>0.){ p.y-=k*t; if(t>0.&&t<1.) n+=b*n.y*k/uDa[i].w; } }
+    else if(dot(q,b)>0.){ if(uDq[i].z>=0) sigue=uDq[i].z;
+      if(uDq[i].w>0&&h<uDa[i].w){ vec4 g=uDc[i]; p+=2.*cross(g.xyz,cross(g.xyz,p)+g.w*p)+uDd[i].xyz; n+=2.*cross(g.xyz,cross(g.xyz,n)+g.w*n); } } }
+#endif
   if(uAire.x!=0.) p=respira(p,uAire.x);
   if(uLado>.5){ p.x=-p.x; n.x=-n.x; }
 #ifdef MUSCULO
@@ -51,7 +94,8 @@ void main(){
   p+=n*act*texelFetch(uEstado,ivec2(parte,4),0).x*2.*pow(max(sin(3.14159*clamp(v,0.,1.)),0.),1.3)*(1.-aMus.x*.8);
 #endif
   vec4 r=vec4(0.), d=vec4(0.);
-  for(int i=0;i<4;i++){ float w=aPeso[i]; if(w>0.){ int s=int(aSeg[i]+.5); if(uLado>.5&&s>=uNM.x&&s<uNM.x+uNM.y) s+=uNM.y; r+=w*texelFetch(uHuesos,ivec2(0,s),0); d+=w*texelFetch(uHuesos,ivec2(1,s),0); } }
+  if(sigue>=0){ r=texelFetch(uHuesos,ivec2(0,sigue),0); d=texelFetch(uHuesos,ivec2(1,sigue),0); }
+  else for(int i=0;i<4;i++){ float w=aPeso[i]; if(w>0.){ int s=int(aSeg[i]+.5); if(uLado>.5&&s>=uNM.x&&s<uNM.x+uNM.y) s+=uNM.y; r+=w*texelFetch(uHuesos,ivec2(0,s),0); d+=w*texelFetch(uHuesos,ivec2(1,s),0); } }
   float l=1./length(r); r*=l; d*=l;
 #ifdef MUSCULO
   // músculos que cruzan un hueco (dorsal, pectoral…): parte del recorrido sigue la cuerda y no el arco
@@ -89,6 +133,7 @@ in vec4 vFib; flat in float vLar; uniform vec3 uCarne[4], uTendon[4]; uniform fl
 in vec4 vRel; in vec3 vFlu;
 #endif
 uniform vec3 uOjo, uL1, uL2, uCielo; uniform float uT, uSolo; out vec4 o;
+${DANO}${HUECO}
 float h3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
 float ruido(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
@@ -97,6 +142,17 @@ vec3 relieve(vec3 n,float h){ // inclina la normal según la pendiente de h (cm)
   vec3 dx=dFdx(vP), dy=dFdy(vP), r1=cross(dy,n), r2=cross(n,dx); float det=dot(dx,r1); vec2 dh=vec2(dFdx(h),dFdy(h));
   return normalize(abs(det)*n-sign(det)*(dh.x*r1+dh.y*r2)); }
 void main(){
+#ifdef DANO
+  float hu=hueco(); if(hu<0.) discard;
+  if(!gl_FrontFacing&&hu<999.){ // por dentro: la carne o el hueso que deja a la vista la rotura
+    float g=rD(vR*9.)*.6+rD(vR*23.)*.4, l=.62-.38*dot(normalize(vN),normalize(uOjo-vP));
+#ifdef HUESO
+    vec3 a=vec3(.40,.10,.08), b=vec3(.86,.60,.44);
+#else
+    vec3 a=vec3(.36,.03,.04), b=vec3(.80,.24,.18);
+#endif
+    o=vec4(mix(a,b,g*g*.9+.08)*l,1.); return; }
+#endif
   vec3 N=normalize(gl_FrontFacing?vN:-vN), V=normalize(uOjo-vP), ti=vTin.rgb, so=vSom.rgb, ba=vCol.rgb, lu=vLuz.rgb, q0=vQ.xyz;
   float ao=vQ.w, esp=vSom.a, env=vTin.a, rug=vCol.a, ten=0., banda=0., dt=0., alto=1., px=length(fwidth(q0))*.7, mancha=0.;
 #define CERCA(f) smoothstep(.62,.16,px*(f))
@@ -132,6 +188,12 @@ void main(){
 #endif
   if(vA.a>0.){ float k=vA.a*(1.-ten*.62*(1.-smoothstep(.85,1.,vA.a))); vec3 h=vA.rgb; // tinte: el mismo modelado con otro pigmento
     ti=mix(ti,h*.30,k); so=mix(so,h*.68,k); ba=mix(ba,h,k); lu=mix(lu,mix(h,vec3(1.),.62),k); }
+#ifdef DANO
+  { float k=.62*smoothstep(.30,0.,hu), g=ruido(vR*4.)*.6+ruido(vR*11.)*.4; // borde de la rotura y zonas enrojecidas
+    for(int i=0;i<uDn;i++) if(uDq[i].x==vParte&&uDq[i].y==0){ float e=length(vR-uDa[i].xyz)/uDa[i].w+(g-.5)*.55; k=max(k,uDb[i].w*smoothstep(1.,.30,e)); }
+    vec3 h=mix(vec3(.93,.13,.10),vec3(.66,.02,.05),smoothstep(.35,.7,g));
+    ti=mix(ti,h*.30,k); so=mix(so,h*.68,k); ba=mix(ba,h,k); lu=mix(lu,mix(h,vec3(1.),.42),k); }
+#endif
   // modelado: medios tonos amplios, sombra propia, luz rebotada en el borde y oscuros solo en los huecos
   float nv=max(dot(N,V),0.), nl=dot(N,uL1), d=clamp((nl+env)/(1.+env),0.,1.), oc=mix(.36,1.,ao), reb=smoothstep(-.10,-.85,nl)*(1.-nv*.6);
   float t=.30+(alto-.38)*pow(d,.92)*mix(.80,1.,oc)-.05*exp(-pow((nl+env)/.24,2.))+.10*reb+.04*dot(N,uCielo);
@@ -205,7 +267,16 @@ void main(){ vec3 N=normalize(vN), V=normalize(uOjo-vP); float f=pow(1.-abs(dot(
 }`;
 
 export const FS_NADA = `#version 300 es
-precision mediump float; out vec4 o; void main(){ o=vec4(1.); }`;
+precision highp float; precision highp int; out vec4 o;
+#ifdef DANO
+flat in int vParte;
+#endif
+${DANO}${HUECO}
+void main(){
+#ifdef DANO
+  if(hueco()<0.) discard;
+#endif
+  o=vec4(1.); }`;
 
 // las manos y la camilla, al buscar qué pieza se ve: tapan, pero no son ninguna
 export const FS_HUECO = `#version 300 es
@@ -215,7 +286,12 @@ export const FS_ID = `#version 300 es
 precision highp float; precision highp int;
 in vec3 vN, vP; flat in vec4 vA; flat in vec4 vB; flat in int vParte; uniform float uCapa;
 layout(location=0) out vec4 o; layout(location=1) out vec4 z;
-void main(){ o=vec4(uCapa,float(vParte>>8),float(vParte&255),255.)/255.;
+${DANO}${HUECO}
+void main(){
+#ifdef DANO
+  if(hueco()<0.) discard;
+#endif
+  o=vec4(uCapa,float(vParte>>8),float(vParte&255),255.)/255.;
   float d=gl_FragCoord.z; vec3 e=fract(d*vec3(1.,255.,65025.)); e-=e.yzz*vec3(1./255.,1./255.,0.); z=vec4(e,1.); }`;
 
 export const VS_PLANO = `#version 300 es

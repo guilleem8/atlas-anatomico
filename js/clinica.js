@@ -3,6 +3,7 @@
 // El visor, la cámara y las fichas son de app.js, que los presta en A.
 import { casosDeNervio } from './caso-nervio.js';
 import { casosDeExploracion } from './caso-exploracion.js';
+import { casosDeLesion } from './caso-lesion.js';
 import { fuente } from './fuentes.js';
 import { enLado, normalDe } from './mapa.js';
 import { $, h, icono } from './interfaz.js';
@@ -102,6 +103,18 @@ export function montarClinica(A) {
         h('span', {}, texto, sub && h('small', {}, sub)),
       );
     },
+    /** enlaces a otros casos; si son muchos, a la vista solo los primeros. boton: ref → su botón */
+    tanda(L, boton) {
+      const botones = refs => h('div', { class: 'lista-mov' }, refs.map(boton)),
+        unos = L.length > 7 ? 5 : L.length;
+      return L.length
+        ? [
+            botones(L.slice(0, unos)),
+            L.length > unos &&
+              h('details', { class: 'mas' }, h('summary', {}, `Y ${L.length - unos} más`), botones(L.slice(unos))),
+          ]
+        : null;
+    },
     fuentes: claves =>
       h(
         'details',
@@ -136,7 +149,7 @@ export function montarClinica(A) {
       ),
     nota: () => h('p', { class: 'nota libro' }, 'Es para estudiar. No sirve para diagnosticar ni para tratar a nadie.'),
   };
-  const CLASES = { nervio: casosDeNervio(A, U), explora: casosDeExploracion(A, U) };
+  const CLASES = { nervio: casosDeNervio(A, U), explora: casosDeExploracion(A, U), lesion: casosDeLesion(A, U) };
 
   // ─────────────────────── de qué caso se habla
   /** 'nervio-radial-2' → { clase, id, j }, o null si no existe; sin nada detrás de la clase, su mapa */
@@ -164,6 +177,7 @@ export function montarClinica(A) {
   const datos = () => ({ caso: refDe(s), j: s.j, izq: s.izq, ...K().datos?.(s) });
   U.dato = dato;
   U.exploran = (ref, izq) => CLASES.explora.deCaso(ref, izq);
+  U.lesionan = (ref, izq) => CLASES.lesion.deCaso(ref, izq);
 
   // ─────────────────────── la escena
   let turno = 0;
@@ -176,6 +190,7 @@ export function montarClinica(A) {
     escena.esc = { modos: v.modos, tintes: v.tintes, trazo: 0.45, tandas: 0.1 };
     A.camara.minimo = 7;
     A.M.ponObjetos(null);
+    A.M.ponDano(null);
     A.M.postura({});
     A.rotulos.ponePuntos([]);
     if (!faltan.length) return completa();
@@ -218,6 +233,7 @@ export function montarClinica(A) {
       s = null;
       A.M.ponDolor(null);
       A.M.ponObjetos(null);
+      A.M.ponDano(null);
       A.M.postura({});
       A.rotulos.ponePuntos([]);
       A.rotulos.vaciar();
@@ -306,6 +322,9 @@ export function montarClinica(A) {
     /** cómo se explora un músculo o cualquier otra pieza: enlaces para sus fichas */
     exploraMusculo: (id, izq) => CLASES.explora.deMusculo(id, izq),
     exploraPieza: (en, izq) => CLASES.explora.dePieza(en, izq),
+    /** lesiones frecuentes de un músculo o de cualquier otra pieza: enlaces para sus fichas */
+    lesionaMusculo: (id, izq) => CLASES.lesion.deMusculo(id, izq),
+    lesionaPieza: (en, izq) => CLASES.lesion.dePieza(en, izq),
     icono: ref => CLASES[lee(ref).clase].icono,
     get abierto() {
       return E.escena === escena ? refDe(s) : null;

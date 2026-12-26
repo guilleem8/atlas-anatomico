@@ -7,9 +7,12 @@ const svg = (t, a, padre) => {
   return e;
 };
 
-// guiones opcionales en las palabras muy largas: «esternocleido-mastoideo» no cabe entero en un móvil
+// guiones opcionales en las palabras muy largas: «esternocleido-mastoideo» no cabe entero en un móvil.
+// «L4-L5», en cambio, no se parte
 const partir = t =>
-  t.replace(/\p{L}{15,}/gu, w => w.replace(/o(?=(?:[bcdfgpt][lr]|[bcdfgklmnprstvz])[aeiouáéíóú]\p{L}{4,})/gu, 'o\u00AD'));
+  t
+    .replace(/(\p{Lu}\d+)-(?=\p{Lu}\d)/gu, '$1\u2060-\u2060')
+    .replace(/\p{L}{15,}/gu, w => w.replace(/o(?=(?:[bcdfgpt][lr]|[bcdfgklmnprstvz])[aeiouáéíóú]\p{L}{4,})/gu, 'o\u00AD'));
 
 // coloca los nombres de una columna, en el orden dado, lo más cerca posible de su altura ideal y sin solaparse
 function apilar(L, y0, y1, sep) {
@@ -87,10 +90,19 @@ export class Rotulos {
       cx = figura ? (figura[0] + figura[1]) / 2 : (zona.x0 + zona.x1) / 2;
     const lados = [[], []];
     items.forEach((it, orden) => {
-      const [x, y] = this.M.proyectar(it.p || it.punto()),
-        ax = x * this.M.cw,
-        ay = y * this.M.ch;
-      if (ax < zona.x0 || ax > zona.x1 || ay < zona.y0 || ay > zona.y1) return;
+      const donde = p => {
+          const [x, y] = this.M.proyectar(p);
+          return [x * this.M.cw, y * this.M.ch];
+        },
+        fuera = ([x, y]) => x < zona.x0 || x > zona.x1 || y < zona.y0 || y > zona.y1;
+      let [ax, ay] = donde(it.p || it.punto());
+      if (fuera([ax, ay])) {
+        // lo que señala queda tapado por el panel: vale otro punto de la pieza que esté a la vista
+        const p = it.mueve && it.pieza && this.M.anclar(it.pieza, zona.x0 + 30, zona.x1 - 30);
+        if (!p || fuera(donde(p))) return;
+        it.p = p;
+        [ax, ay] = donde(p);
+      }
       const b = document.createElement('button');
       b.type = 'button';
       b.tabIndex = -1;
