@@ -300,6 +300,7 @@ export function montarClinica(A) {
     if (antes && refDe(antes) === refDe(nuevo)) nuevo.sinPiel = antes.sinPiel;
     A.pestana('clinica', CLASES[r.clase].parte);
     s = nuevo;
+    A.camara.suelta = false; // aunque se haya girado la figura, un caso se abre con su vista
     A.ponEscena(escena);
   }
   const lista = c => $(`p-${c.parte}`).replaceChildren(...c.lista());
