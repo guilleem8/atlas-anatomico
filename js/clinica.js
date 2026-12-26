@@ -174,7 +174,12 @@ export function montarClinica(A) {
     const q = lee(d.caso);
     return q.id ? CLASES[q.clase].casos[q.id].n : CLASES[q.clase].mapa;
   };
-  const datos = () => ({ caso: refDe(s), j: s.j, izq: s.izq, ...K().datos?.(s) });
+  const datos = () => ({ caso: refDe(s), j: s.j, izq: s.izq, sinPiel: !!s.sinPiel, ...K().datos?.(s) });
+  /** el lado en el que sale un caso si no se pide ninguno: ¿el izquierdo? */
+  const ladoDe = ref => {
+    const r = lee(ref);
+    return !!CLASES[r.clase].casos[r.id]?.izq;
+  };
   U.dato = dato;
   U.exploran = (ref, izq) => CLASES.explora.deCaso(ref, izq);
   U.lesionan = (ref, izq) => CLASES.lesion.deCaso(ref, izq);
@@ -239,6 +244,10 @@ export function montarClinica(A) {
       A.rotulos.vaciar();
     },
     camara,
+    /** ¿está en el lado contrario al que sale si no se pide ninguno? */
+    otroLado: () => s.izq !== ladoDe(refDe(s)),
+    /** ¿se ha pedido verlo desde otro sitio? */
+    girada: () => !!(s.vista || s.entero),
     /** lo que se mueve solo, en cada fotograma; dice si aún se mueve */
     paso: dt => !!s?.listo && !!K().paso?.(s, dt),
     girar(vista) {
@@ -294,10 +303,10 @@ export function montarClinica(A) {
     const nuevo = {
       ...r,
       j: lim(d.j ?? r.j, 0, (CLASES[r.clase].casos[r.id]?.niveles.length || 1) - 1),
-      izq: !!(d.izq ?? CLASES[r.clase].casos[r.id]?.izq),
+      izq: !!(d.izq ?? ladoDe(d.caso)),
     };
     CLASES[r.clase].abre?.(nuevo, d);
-    if (antes && refDe(antes) === refDe(nuevo)) nuevo.sinPiel = antes.sinPiel;
+    nuevo.sinPiel = d.sinPiel ?? !!(antes && refDe(antes) === refDe(nuevo) && antes.sinPiel);
     A.pestana('clinica', CLASES[r.clase].parte);
     s = nuevo;
     A.camara.suelta = false; // aunque se haya girado la figura, un caso se abre con su vista
@@ -315,6 +324,7 @@ export function montarClinica(A) {
     /** ¿existe ese caso? */
     vale: ref => !!lee(ref),
     dato,
+    ladoDe,
     /** pinta en el panel la lista de cada clase */
     listas: () => Object.values(CLASES).forEach(lista),
     /** lesiones que dejan sin fuerza un músculo, y las de una pieza de nervio: secciones para sus fichas */

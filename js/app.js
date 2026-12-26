@@ -11,6 +11,9 @@ import { PUNTOS, ZONAS, REGIONES as CUERPO } from './dolor.js';
 import { Piel, origenes, enLado, normalDe, aLaVista, mirador } from './mapa.js';
 import { montarAula } from './aula.js';
 import { montarClinica } from './clinica.js';
+import { montarCompartir } from './compartir.js';
+import { montarCopia } from './copia.js';
+import { escribe } from './enlace.js';
 import { $, h, icono, interruptor } from './interfaz.js';
 
 const app = $('app'),
@@ -58,7 +61,7 @@ function ponTema() {
 const lim = (x, a, b) => Math.min(b, Math.max(a, x)),
   suave = u => u * u * (3 - 2 * u);
 let T, M, esq, camara, rotulos; // atlas, motor, esqueleto, cámara, rótulos
-let aula, clinica; // el examen y los casos clínicos
+let aula, clinica, compartir; // el examen, los casos clínicos y los enlaces
 const L = {},
   pedidas = {}; // capas del motor ya cargadas y promesas de carga, por archivo
 
@@ -423,21 +426,22 @@ const anchoFigura = () => {
   const libre = M.cw - margen.l - margen.r;
   return !E.nombres ? 0.86 : libre < 520 ? 0.5 : lim(1 - 290 / libre, 0.5, 0.7);
 };
+/** lo más cerca que se puede llegar a unas piezas */
+const loMasCerca = claves => Math.min(7, Math.max(1.2, esferaDe(claves)[3] * 2));
 /** cámara que llena la zona libre con unas piezas, y lo más cerca que se podrá llegar; null si aún no se han bajado */
 function camaraPara(claves, vista, aire = 1, ancho = anchoFigura(), libre = margen) {
   const P = muestra(claves).map(p => [...p, ancho]),
-    minimo = Math.min(7, Math.max(1.2, esferaDe(claves)[3] * 2));
+    minimo = loMasCerca(claves);
   if (!P.length) return null;
   const v = M.encuadrar(P, vista, libre, minimo * 1.6, 22);
   return { ...v, dist: lim(v.dist * aire, minimo, 400), minimo };
 }
 /** acerca la cámara a unas piezas hasta llenar la zona libre */
 function encuadrar(claves, vista, aire) {
-  const v = camaraPara(claves, vista, aire),
-    esf = esferaDe(claves);
-  camara.minimo = Math.min(7, Math.max(1.2, esf[3] * 2));
+  const v = camaraPara(claves, vista, aire);
+  camara.minimo = loMasCerca(claves);
   if (v) camara.ir(v);
-  else camara.esfera(esf, vista.az, vista.el);
+  else camara.esfera(esferaDe(claves), vista.az, vista.el);
 }
 /** el lado desde el que mejor se reconoce una estructura: el que enseñan los atlas o, si no, donde más superficie enseña */
 function vistaBuena(s, claves, esf) {
@@ -447,15 +451,25 @@ function vistaBuena(s, claves, esf) {
     m = mejorAngulo(claves, esf, undefined, [4, 38, 68]);
   return perfil ? { ...m, ...mejorAngulo(claves, esf, [perfil[1] * signo], [perfil[2]]), todos: m.todos } : m;
 }
-/** vuela hasta lo elegido. toque: se ha tocado en la figura, así que se respeta el lado desde el que se mira */
-function enfocar({ toque = false } = {}) {
+/** desde dónde se vería lo elegido si se abriera ahora, con el cuerpo de frente */
+function vistaInicial() {
+  const antes = camara.cam,
+    claves = [...E.sel.claves, ...tendones(E.sel)];
+  camara.cam = { ...ENTERO };
+  const v = vistaBuena(E.sel, claves, esferaDe(claves));
+  camara.cam = antes;
+  return v;
+}
+/** Vuela hasta lo elegido. toque: se ha tocado en la figura, así que se respeta el lado desde el que se mira ·
+ *  desde: { az, el }, si ya se sabe desde dónde hay que mirarlo */
+function enfocar({ toque = false, desde = null } = {}) {
   const claves = E.foco === 'cuerpo' ? E.sel.claves : [...E.sel.claves, ...tendones(E.sel)],
     esf = esferaDe(claves),
     { az, el } = camara.meta;
   let m;
   if (E.foco !== 'cuerpo') {
     // sin nada delante, basta con que la pieza no quede de canto
-    m = vistaBuena(E.sel, claves, esf);
+    m = desde || vistaBuena(E.sel, claves, esf);
     if (toque) {
       const aqui = mejorAngulo(claves, esf, [az], [lim(el, -35, 60)]),
         tope = Math.max(...m.todos.map(v => v.sola));
@@ -517,8 +531,8 @@ function apilar(d) {
   E.pila.push(a);
   if (E.pila.length > 30) E.pila.shift();
 }
-/** abre la ficha de una estructura, la deja a solas (o como diga E.foco) y vuela hasta ella */
-function elegir(d, { volar = true, toque = false, atras = false, parte = null } = {}) {
+/** abre la ficha de una estructura, la deja a solas (o como diga E.foco) y vuela hasta ella (toque y desde: ver enfocar) */
+function elegir(d, { volar = true, toque = false, desde = null, atras = false, parte = null } = {}) {
   tomarBisturi(false);
   if (!atras) apilar(d);
   if (enEscena()) {
@@ -532,8 +546,9 @@ function elegir(d, { volar = true, toque = false, atras = false, parte = null } 
     f = T.capas[T.P[gis[0]].k].f,
     ir = () => {
       desvanecer();
-      if (volar) enfocar({ toque });
+      if (volar) enfocar({ toque, desde });
     };
+  if (!volar) camara.minimo = loMasCerca(s.claves);
   if (E.aislado && !lamina() && !s.claves.some(k => E.aislado.claves.has(k))) E.aislado = null;
   Promise.all([f, ...(E.foco === 'junto' ? compania(s).f : [])].map(x => L[x] || cargar(x, true))).then(() => {
     if (E.sel === s) ir();
@@ -541,7 +556,7 @@ function elegir(d, { volar = true, toque = false, atras = false, parte = null } 
   pintarFicha();
   pintarModo();
   pintarSalientes();
-  ponHash(d.musculo || '');
+  ponHash(compartir.deEleccion(s));
 }
 /** cambia la compañía de lo elegido: 'solo', 'junto' o 'cuerpo' */
 function ponFoco(k) {
@@ -626,7 +641,7 @@ function ponEscena(x) {
   pintarModo();
   pintarPildora();
   pintarSalientes();
-  ponHash(x.hash());
+  ponHash(escribe(x.hash(), {}, { otroLado: x.otroLado?.() }));
   subirHoja();
 }
 /** pone al día la figura, los mandos y la ficha tras un cambio en la escena */
@@ -680,6 +695,7 @@ function quitarEscena(callado) {
 function dejarAislado() {
   const a = E.aislado;
   E.aislado = null;
+  if (a && !a.lam && !E.sel && !enEscena()) ponHash('');
   if (!a?.lam) return;
   [E.ocultas, E.historia] = a.antes;
   camara.minimo = 7;
@@ -698,13 +714,14 @@ function verTodo() {
   sincronizar();
   camara.ir(ENTERO);
 }
-function aislar(claves, nombre, volar = true) {
+/** deja a la vista solo unas piezas. id: cómo se llaman en la dirección */
+function aislar(claves, nombre, id) {
   dejarAislado();
-  E.aislado = { claves: new Set(claves), nombre };
+  E.aislado = { claves: new Set(claves), nombre, id };
   E.contexto = 0;
   refrescar();
   sincronizar();
-  if (volar) camara.esfera(esferaDe(claves), undefined, undefined);
+  ponHash(id);
 }
 
 // ───────────────────────── quitar y reponer
@@ -739,6 +756,7 @@ function reponerTodo(yLoDemas) {
       [E.ocultas, E.historia, E.aislado] = antes;
       refrescar();
       sincronizar();
+      if (!E.sel && !enEscena()) ponHash(hashBase());
     });
   E.ocultas = new Set(deBase);
   E.historia = [];
@@ -746,6 +764,7 @@ function reponerTodo(yLoDemas) {
   refrescar();
   sincronizar();
   if (E.sel) pintarFicha();
+  else if (!enEscena()) ponHash(hashBase());
 }
 /** toma el bisturí o lo deja: con él en la mano, cada toque quita lo que se toca y deja ver lo de debajo */
 function tomarBisturi(si) {
@@ -809,7 +828,7 @@ function apuntar(k) {
 }
 
 // ───────────────────────── láminas
-const hashBase = () => (lamina() ? 'lamina-' + lamina().id : '');
+const hashBase = () => (lamina() ? 'lamina-' + lamina().id : E.aislado?.id || '');
 function encuadrarLamina() {
   const { lam, foco } = E.aislado;
   encuadrar(foco, { az: lam.v[0], el: lam.v[1] }, lam.aire);
@@ -1282,7 +1301,7 @@ function girarHasta(s, a) {
 }
 
 // ───────────────────────── movimientos
-function abrirMovimiento(id, { lado, resalta = null, atras = false } = {}) {
+function abrirMovimiento(id, { lado, resalta = null, resto = E.mov?.resto || false, atras = false } = {}) {
   const v = T.V[id];
   if (!v) return;
   tomarBisturi(false);
@@ -1308,7 +1327,7 @@ function abrirMovimiento(id, { lado, resalta = null, atras = false } = {}) {
     espera: nuevo ? 0.5 : 0,
     play: nuevo ? !quieto.matches : E.mov.play,
     resalta,
-    resto: E.mov?.resto || false,
+    resto,
     velaHuesos: false,
     activos: [],
   };
@@ -1336,7 +1355,7 @@ function abrirMovimiento(id, { lado, resalta = null, atras = false } = {}) {
   pintarPildora();
   pintarSalientes();
   acomodar();
-  ponHash(id);
+  ponHash(escribe(id, {}, { otroLado: lado === 'izq', ambos: lado === 'ambos' }));
   if (nuevo) subirHoja();
 }
 /** mueve el cuerpo para otra escena, sin ficha ni mandos. mudo(r): ¿se enseña ese músculo de la lista de los que actúan? */
@@ -1573,6 +1592,21 @@ function reproducir(si) {
   else pedirRotulos();
   pintarPlayer();
 }
+/** para el movimiento en un momento, de 0 a 1 */
+function parar(f) {
+  const m = E.mov;
+  m.play = false;
+  m.f = f;
+  let a = 0,
+    b = 1;
+  for (let i = 0; i < 18; i++) {
+    const c = (a + b) / 2;
+    suave(c) < f ? (a = c) : (b = c);
+  }
+  m.u = a;
+  posar();
+  pintarPlayer();
+}
 /** deja a un músculo solo ante la vista y vuelve translúcidos a los demás */
 function resaltar(id) {
   const m = E.mov;
@@ -1712,6 +1746,7 @@ function abrirDolor(d, { atras = false, toque = false } = {}) {
   if (E.sel) quitarSel();
   E.vuelta = null;
   camara.minimo = 7;
+  camara.suelta = false;
   const s = (E.dolor = Q
     ? { gatillo: d.gatillo, j: lim(d.j || 0, 0, Q.length - 1), izq: !!d.izq, cerca: nuevo ? !!d.cerca : v.cerca }
     : { duele: d.duele, izq: !!d.izq });
@@ -1727,11 +1762,12 @@ function abrirDolor(d, { atras = false, toque = false } = {}) {
   pintarModo();
   pintarPildora();
   pintarSalientes();
-  ponHash(hashDolor(s) + (Q?.length > 1 ? '-' + (s.j + 1) : ''));
+  ponHash(escribe(direccionDolor(), {}, { otroLado: s.izq }));
   if (nuevo) subirHoja();
 }
 const deDolor = ['huesos', 'musculos', 'sentidos', 'piel']; // lo que hace falta tener bajado
-const hashDolor = s => (s.gatillo ? 'dolor-' + s.gatillo : 'duele' + (s.duele && '-' + s.duele));
+const hashDolor = s => (s.gatillo ? 'dolor-' + s.gatillo : 'duele' + (s.duele && '-' + s.duele)),
+  direccionDolor = (s = E.dolor) => hashDolor(s) + (PUNTOS[s.gatillo]?.length > 1 ? '-' + (s.j + 1) : '');
 function cerrarDolor(callado) {
   if (!E.dolor) return;
   E.dolor = null;
@@ -1821,7 +1857,7 @@ function pintarDolor() {
   );
   M.sucio = true;
   pedirRotulos();
-  if (nuevo) camaraDolor();
+  if (nuevo && !camara.suelta) camaraDolor(); // si la piel ha tardado, puede que ya la hayan movido
 }
 /** hacia dónde mira la superficie del músculo donde está el punto */
 function normalMusculo(q, izq) {
@@ -2202,7 +2238,7 @@ function contenidoGrupo(g) {
         'li',
         { class: 'texto-grupo' },
         h('p', {}, T.textos[T.grupos[g][2]]),
-        h('button', { class: 'enlace', onclick: () => verGrupo(g) }, 'Ver solo este grupo'),
+        h('button', { class: 'enlace', onclick: () => verSolo({ grupo: g }) }, 'Ver solo este grupo'),
       ),
     ],
     vistos = new Set();
@@ -2269,19 +2305,29 @@ function sincronizar() {
 }
 const archivos = c => c.f,
   traer = c => Promise.all(c.f.map(f => cargar(f, true)));
-function verGrupo(g) {
-  const s = T.grupos[g][0],
-    c = capaDe[s];
+/** deja a la vista solo un grupo o un sistema entero y, si no se dice otra cosa, vuela hasta él cuando está bajado */
+function verSolo({ grupo: g, sistema: s }, volar = true) {
+  const deGrupo = g !== undefined,
+    baja = traer(capaDe[deGrupo ? T.grupos[g][0] : s]),
+    pon = () => {
+      const k = (deGrupo ? T.porGrupo[g] : gruposDe(x => x === s).flatMap(x => T.porGrupo[x]))
+        .flatMap(gi => (T.P[gi].par && !(deGrupo && E.media) ? [gi * 2, gi * 2 + 1] : [gi * 2]))
+        .filter(x => !E.ocultas.has(x));
+      if (deGrupo) aislar(k, T.grupos[g][1], compartir.idGrupo(g));
+      else aislar(k, SISTEMAS[s], compartir.idSistema(s));
+      return k;
+    };
   dejarAislado();
   cerrarEscena(true);
   soltar();
-  traer(c).then(() => {
-    const k = T.porGrupo[g]
-      .flatMap(gi => (T.P[gi].par ? (E.media ? [gi * 2] : [gi * 2, gi * 2 + 1]) : [gi * 2]))
-      .filter(x => !E.ocultas.has(x));
-    aislar(k, T.grupos[g][1], false);
-    const e = esferaDe(k),
-      a = mejorAngulo(k, e);
+  if (!volar) {
+    pon();
+    return null;
+  }
+  return baja.then(() => {
+    const k = pon(),
+      e = esferaDe(k),
+      a = deGrupo ? mejorAngulo(k, e) : {};
     camara.esfera(e, a.az, a.el);
   });
 }
@@ -2512,24 +2558,13 @@ function irA(d) {
     pestana('capas');
     const c = capaDe[d.sistema || T.grupos[d.grupo][0]];
     if (c.ui.sub.hidden) c.ui.abre.click();
-    if (d.sistema) {
-      dejarAislado();
-      cerrarEscena(true);
-      soltar();
-      traer(c).then(() => {
-        const k = gruposDe(s => s === d.sistema)
-          .flatMap(g => T.porGrupo[g])
-          .flatMap(gi => (T.P[gi].par ? [gi * 2, gi * 2 + 1] : [gi * 2]))
-          .filter(x => !E.ocultas.has(x));
-        aislar(k, SISTEMAS[d.sistema]);
-      });
-      UI.sis[d.sistema]?.scrollIntoView({ block: 'center' });
-    } else {
+    if (d.sistema) UI.sis[d.sistema]?.scrollIntoView({ block: 'center' });
+    else {
       const u = UI.grupos[d.grupo];
       if (u.sub.hidden) u.abre.click();
       u.abre.scrollIntoView({ block: 'start' });
-      verGrupo(d.grupo);
     }
+    verSolo(d);
     return;
   }
   elegir(d);
@@ -2570,6 +2605,11 @@ function cabecera(ruta, nombre, latin, ingles, debajo) {
       { class: v ? 'mando con-vuelta' : 'mando' },
       v && h('button', { class: 'redondo', 'aria-label': vuelta, title: vuelta, onclick: atras }, icono('atras')),
       h('p', { class: 'ruta' }, ruta.filter(Boolean).join(' · ')),
+      h(
+        'button',
+        { class: 'redondo comparte', 'aria-label': 'Compartir lo que ves', title: 'Compartir', onclick: compartirEsto },
+        icono('compartir'),
+      ),
       h('button', { class: 'redondo', 'aria-label': 'Cerrar la ficha', onclick: cerrarFicha }, icono('cerrar')),
     ),
     h('h2', {}, nombre),
@@ -3605,51 +3645,38 @@ function pintarResto() {
     e.textContent = ocupado && resto.n < resto.t ? `Descargando el resto del cuerpo: ${MB(resto.n)} de ${MB(resto.t)} MB` : '';
 }
 
-let miHash = null;
+let miDireccion = null, // la que corresponde a lo que se ve
+  quieta = false; // mientras se abre un enlace con más cosas, la dirección se queda como está
+/** lo que va tras la # */
+function direccion() {
+  try {
+    return decodeURIComponent(location.hash.slice(1));
+  } catch {
+    return '';
+  }
+}
 function ponHash(id) {
-  if (location.hash.slice(1) === id) return;
-  miHash = id;
+  if (quieta) return;
+  miDireccion = id;
+  if (direccion() === id) return;
   try {
     location.replace(location.href.split('#')[0] + '#' + id);
   } catch {
     /* sin barra de direcciones que actualizar */
   }
 }
+/** abre lo que dice la dirección, si dice algo */
 function leerHash() {
-  const id = decodeURIComponent(location.hash.slice(1));
-  if (id === miHash) {
-    miHash = null;
-    return true;
-  }
+  const id = direccion();
   if (!id) return false;
-  if (T.V[id]) {
-    abrirMovimiento(id);
-    return true;
-  }
-  if (T.M[id]) {
-    irA({ musculo: id });
-    return true;
-  }
-  if (id.startsWith('lamina-') && LAM.has(id.slice(7))) {
-    abrirLamina(id.slice(7));
-    return true;
-  }
-  if (/^examen(-|$)/.test(id) && aula.vale(id.slice(7))) {
-    aula.abrir(id.slice(7));
-    return true;
-  }
-  if (clinica.vale(id)) {
-    irA(clinica.dato(id));
-    return true;
-  }
-  const [, gatillo, n] = id.match(/^dolor-(.+?)(?:-(\d+))?$/) || [],
-    [, duele] = id.match(/^duele(?:-(.+))?$/) || [];
-  if (PUNTOS[gatillo] || id === 'duele' || ZONAS[duele]) {
-    irA(gatillo ? { gatillo, j: n - 1 || 0 } : { duele: duele || '' });
-    return true;
-  }
-  return false;
+  miDireccion = id;
+  quieta = id.includes('--');
+  const bien = compartir.abrir(id);
+  quieta = false;
+  return bien;
 }
+const compartirEsto = () => compartir?.compartir(),
+  copia = montarCopia({ avisa: decir, masInfo: () => abrirCreditos() });
 
 function fallo(titulo, detalle) {
   const c = $('carga');
@@ -3718,6 +3745,7 @@ async function arrancar(previo = {}) {
   Object.assign(M.margen, margen);
   aula = montarAula(alcance);
   clinica = montarClinica(alcance);
+  compartir = montarCompartir(alcance);
   clinica.listas();
   window.atlas = {
     E,
@@ -3729,6 +3757,8 @@ async function arrancar(previo = {}) {
     irA,
     aula,
     clinica,
+    compartir,
+    copia,
     abrirMovimiento,
     calidad: n => {
       fina = rapida = M.calidad = n;
@@ -3755,7 +3785,11 @@ async function arrancar(previo = {}) {
     acomodar();
     Object.assign(M.margen, margen);
   }
-  for (const f of ['organos', 'vasos', 'nervios', 'ligamentos', 'inserciones', 'envolturas', 'linfatico', 'piel']) cargar(f);
+  copia.arranca();
+  const demas = ['organos', 'vasos', 'nervios', 'ligamentos', 'inserciones', 'envolturas', 'linfatico', 'piel'].map(f =>
+    cargar(f),
+  );
+  Promise.allSettled(demas).then(() => copia.empieza());
   // a ratos libres, se reparten las piezas por láminas: las fichas enlazan las suyas
   const Q = [...LAMINAS],
     reparte = () => {
@@ -3957,7 +3991,10 @@ $('vistas').append(
           } else if (E.dolor) {
             E.dolor.vista = { az, el };
             camaraDolor();
-          } else camara.ir({ az, el });
+          } else {
+            camara.ir({ az, el });
+            camara.suelta = true; // la ha pedido el usuario
+          }
           cerrarVistas();
         },
       },
@@ -3976,19 +4013,7 @@ $('b-vel').addEventListener('click', () => {
   pintarPlayer();
 });
 $('recorrido').addEventListener('input', e => {
-  const m = E.mov;
-  if (!m) return;
-  m.play = false;
-  m.f = e.target.value / 1000;
-  let a = 0,
-    b = 1;
-  for (let i = 0; i < 18; i++) {
-    const c = (a + b) / 2;
-    suave(c) < m.f ? (a = c) : (b = c);
-  }
-  m.u = a;
-  posar();
-  pintarPlayer();
+  if (E.mov) parar(e.target.value / 1000);
 });
 function abrirCreditos(parte) {
   const c = $('creditos');
@@ -3997,6 +4022,7 @@ function abrirCreditos(parte) {
   if (parte) $(parte).scrollIntoView();
 }
 $('b-creditos').addEventListener('click', () => abrirCreditos());
+$('b-compartir').addEventListener('click', compartirEsto);
 $('creditos').addEventListener('click', e => {
   if (e.target === $('creditos')) $('creditos').close();
 });
@@ -4008,15 +4034,24 @@ $('b-plegar').addEventListener('click', () => {
 noche.addEventListener('change', ponTema);
 new MutationObserver(ponTema).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 addEventListener('hashchange', () => {
-  if (T && M) leerHash();
+  const id = direccion();
+  if (inicio || !id || id === miDireccion) return; // la ha puesto la propia página
+  // un enlace con más cosas cuenta desde el cuerpo tal como sale al entrar: se empieza de nuevo
+  if (id.includes('--')) location.reload();
+  else leerHash();
 });
 addEventListener('keydown', e => {
   const escribe = /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) && e.target.type !== 'range';
-  if (E.escena?.esc && !$('creditos').open && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && E.escena.tecla(e)) {
+  if (
+    E.escena?.esc &&
+    !document.querySelector('dialog[open]') &&
+    !/^(INPUT|TEXTAREA)$/.test(e.target.tagName) &&
+    E.escena.tecla(e)
+  ) {
     e.preventDefault();
     return;
   }
-  if (e.key === 'Escape' && !$('creditos').open) {
+  if (e.key === 'Escape' && !document.querySelector('dialog[open]')) {
     if (!$('vistas').hidden) cerrarVistas();
     else if ($('busqueda').value) limpiarBusqueda();
     else if (E.bisturi) tomarBisturi(false);
@@ -4059,9 +4094,16 @@ const alcance = {
   get gris() {
     return tema.gris;
   },
+  get aula() {
+    return aula;
+  },
+  get clinica() {
+    return clinica;
+  },
   /** la piel, para saber qué zona hay en cada sitio; hay que haberla bajado */
   piel: () => (piel ??= new Piel(L.piel)),
   margen,
+  deBase: () => deBase,
   sinNariz,
   tendones,
   aSuLado,
@@ -4082,11 +4124,26 @@ const alcance = {
   zona,
   pielBajo,
   cargar,
+  traer,
   hojas,
   apilar,
+  elegir,
+  vistaInicial,
+  marcarAccidente,
+  abrirLamina,
+  verTodo,
+  verSolo,
+  ocultar,
+  queCorta,
+  abrirMovimiento,
+  parar,
+  resaltar,
+  abrirDolor,
+  direccionDolor: () => direccionDolor(),
   pestana,
   arbol,
   refrescar,
+  sincronizar,
   pedirRotulos,
   pintarSalientes,
   siHay,

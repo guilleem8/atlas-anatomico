@@ -12,14 +12,24 @@
       content="Cuerpo humano en 3D: enciende y apaga capas, toca cualquier estructura para ver su nombre y sus partes, y mira qué músculos hacen cada movimiento, a qué zonas mandan el dolor, qué falla cuando se daña un nervio, cómo se explora cada zona y qué se rompe en las lesiones frecuentes."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1b1a19" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-title" content="Atlas 3D" />
+    <!-- lo que se ve al mandar el enlace por WhatsApp o correo -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:title" content="Atlas anatómico 3D" />
+    <meta property="og:description" content="Gira el cuerpo, quita capas y mira qué músculos lo mueven." />
+    <meta property="og:url" content="https://guilleem8.github.io/atlas-anatomico/" />
+    <meta property="og:image" content="https://guilleem8.github.io/atlas-anatomico/img/portada.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://guilleem8.github.io/atlas-anatomico/" />
     <link rel="icon" type="image/png" href="img/icono.png" />
     <link rel="apple-touch-icon" href="img/icono-180.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Newsreader:ital,opsz,wght@1,6..72,400..500&display=swap"
-    />
+    <link rel="manifest" href="manifiesto.json" />
+    <link rel="preload" href="tipos/instrument-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="estilo.css" />
   </head>
   <body>
@@ -34,7 +44,14 @@
 
       <header id="titulo">
         <h1>Atlas anatómico 3D</h1>
-        <button id="b-creditos" class="redondo" type="button" aria-label="Créditos y bibliografía">
+        <button id="b-compartir" class="redondo" type="button" aria-label="Compartir lo que ves" title="Compartir">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 14.5V3.5M8.3 7L12 3.3 15.7 7M8 10.2H6.7A1.7 1.7 0 0 0 5 11.9v7a1.7 1.7 0 0 0 1.7 1.7h10.6a1.7 1.7 0 0 0 1.7-1.7v-7a1.7 1.7 0 0 0-1.7-1.7H16"
+            />
+          </svg>
+        </button>
+        <button id="b-creditos" class="redondo" type="button" aria-label="Sobre el atlas" title="Sobre el atlas">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v6M12 7.2v.1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" /></svg>
         </button>
         <button id="b-plegar" class="redondo" type="button" aria-label="Ocultar el panel">
@@ -121,7 +138,19 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </form>
-      <h2 id="cr-t">Créditos y bibliografía</h2>
+      <h2 id="cr-t">Sobre el atlas</h2>
+      <section id="sin-conexion" aria-labelledby="sc-t" hidden>
+        <h3 id="sc-t">Sin conexión</h3>
+        <p id="sc-estado"></p>
+        <p class="en-inicio">
+          Para tenerlo a mano como una app, ponlo en la pantalla de inicio: en el iPhone y el iPad, desde el botón de compartir
+          del navegador; en Android, desde su menú.
+        </p>
+        <p class="en-inicio">
+          En el iPhone y el iPad conviene hacerlo: si no, Safari borra lo guardado cuando lo usas siete días sin entrar en el
+          atlas. Después ábrelo una vez con conexión desde el icono, que guarda su propia copia.
+        </p>
+      </section>
       <h3>El modelo 3D</h3>
       <p>
         El cuerpo es una adaptación de un modelo libre: se han aligerado las mallas, se ha añadido un esqueleto articulado y se
@@ -151,6 +180,11 @@
       <p>
         Las dos últimas piezas, el oído interno y el riñón, no permiten el uso comercial. Lo que se derive de este cuerpo debe
         compartirse con la misma licencia, CC-BY-SA 4.0.
+      </p>
+      <p>
+        Los tipos de letra son <a href="https://github.com/Instrument/instrument-sans">Instrument Sans</a> y
+        <a href="https://github.com/productiontype/Newsreader">Newsreader</a>, con licencia
+        <a href="https://openfontlicense.org/">SIL Open Font License</a>.
       </p>
 
       <h3 id="cr-libros">Bibliografía</h3>
