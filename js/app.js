@@ -4077,6 +4077,7 @@ const alcance = {
   quitarMovimiento,
   rotularMovimiento,
   partesDeLamina,
+  parteALaVista,
   extremos,
   zona,
   pielBajo,

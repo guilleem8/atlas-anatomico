@@ -39,7 +39,7 @@ export function montarAula(A) {
   let ex = null, // la ronda en marcha
     fase = 'elige', // elige · busca: se prepara la pregunta · pide · dicha: ya contestada · fin
     q = null, // la pregunta
-    elegida = null, // lo tocado y aún sin comprobar: { id, n, gi, izq, claves } o, en una parte de un hueso, { p, x, y }
+    elegida = null, // lo tocado y aún sin comprobar: { id, n, gi, izq, claves } o, en una parte de un hueso, lo que da huesoTocado
     dada = null, // la respuesta: { bien, op, toque, otra }
     girada = null, // otro lado desde el que se ha pedido mirar
     error = false,
@@ -557,6 +557,39 @@ export function montarAula(A) {
       claves: c ? enLado(c.claves, izq) : m ? T.claves(m.gis, izq) : [k],
     };
   }
+  const alcance = s => lim(T.P[s.pieza].bs[3] * 0.25, 1, 3.2), // hasta dónde llega una parte de un hueso, en centímetros
+    HUECO = /^(Agujeros?|Canal|Conducto|Escotadura) /;
+  /** Dónde se toca un hueso, y cuál es. En un agujero, o al lado de algo estrecho, el dedo pasa de largo y da en lo que hay al
+   *  fondo, o en nada: cuenta entonces el punto que queda bajo el dedo a la altura de la parte más cercana de las que se ven.
+   *  vistas: las partes que se ven en ese momento · roza: el dedo está encima de la que se pide */
+  function huesoTocado(x, y, fino) {
+    const M = leerPantalla(),
+      r = M.senalar(x, y),
+      toque = r && { p: r.p, k: T.en[r.c.nombre][r.i] * 2 + r.l },
+      o = M.ojo,
+      v = M.desproyectar(x / M.cw, y / M.ch, 0.5).map((c, i) => c - o[i]),
+      n = Math.hypot(...v),
+      hondo = p => p.reduce((t, c, i) => t + (c - o[i]) * v[i], 0) / n,
+      aire = p => o.map((c, i) => c + (v[i] / n) * hondo(p)),
+      orden = (a, b) => a.d - b.d,
+      vistas = q.visto.a.partes.filter(s => A.parteALaVista(s, s.k, -0.2)),
+      roza = vistas.some(s => {
+        const [a, b] = M.proyectar(s.p);
+        return s.n.startsWith(q.parte) && Math.hypot(a * M.cw - x, b * M.ch - y) < (fino ? 6 : 14);
+      }),
+      [suya] = vistas
+        .filter(s => s.k === toque?.k)
+        .map(s => ({ s, d: lejos(s.p, toque.p) }))
+        .sort(orden),
+      lleno = suya && suya.d < alcance(suya.s), // donde se ha tocado ya hay algo con nombre
+      [paso] = vistas
+        .filter(s => (!toque || hondo(s.p) < hondo(toque.p) - 0.4) && (!lleno || HUECO.test(s.n)))
+        .map(s => ({ s, d: lejos(s.p, aire(s.p)) }))
+        .filter(({ s, d }) => d < alcance(s) && (!lleno || d < suya.d))
+        .sort(orden),
+      sitio = paso ? { p: aire(paso.s.p), k: paso.s.k } : toque;
+    return sitio && { ...sitio, vistas: new Set(vistas), roza };
+  }
   function tocar(x, y, doble, fino) {
     if (fase === 'dicha') {
       const c = !doble && tocada(x, y, fino);
@@ -565,11 +598,10 @@ export function montarAula(A) {
     }
     if (fase !== 'pide' || q.t !== 'toca' || (doble && fino)) return;
     if (q.parte) {
-      leerPantalla();
-      const r = A.M.senalar(x, y);
-      if (!r) return;
+      const toque = huesoTocado(x, y, fino);
+      if (!toque) return;
       const otra = elegida && Math.hypot(x - elegida.x, y - elegida.y) < 18; // tocar dos veces lo mismo también vale
-      if (!otra) elegida = { p: r.p, x, y };
+      if (!otra) elegida = { ...toque, x, y };
       if (otra || fino) return comprobar();
       marcas();
       A.M.sucio = true;
@@ -590,21 +622,25 @@ export function montarAula(A) {
   function comprobar() {
     if (!elegida || fase !== 'pide') return;
     if (!q.parte) return contestar({ bien: X.vale(q, elegida.gi, T), toque: elegida });
-    // en un hueso se acierta si lo más cercano al dedo es lo que se busca, o si ha caído casi encima
-    const P = q.visto.a.partes.map(s => ({ s, d: lejos(s.p, elegida.p) })).sort((a, b) => a.d - b.d),
-      [cerca] = P,
+    // en un hueso se acierta si el dedo ha caído casi encima, o si nada de lo que se ve queda más cerca que lo que se busca
+    const P = q.visto.a.partes
+        .map(s => ({ s, d: lejos(s.p, elegida.p) }))
+        .filter(x => x.d < alcance(x.s))
+        .sort((a, b) => a.d - b.d),
       suya = P.find(x => x.s.n.startsWith(q.parte)),
-      r = suya ? T.P[suya.s.pieza].bs[3] : 0,
+      V = P.filter(x => x === suya || (elegida.vistas.has(x.s) && !X.generica(x.s.n))),
+      cerca = V.find(x => x.s.k === elegida.k) || V[0], // mejor si es del hueso que se ha tocado
       bien =
         !!suya &&
-        (suya.d < lim(r * 0.12, 0.5, 1.6) ||
-          (suya.d < lim(r * 0.25, 1, 3.2) && (cerca.s.n === suya.s.n || X.dentroDe(suya.s.n, cerca.s.n)))),
-      rc = T.P[cerca.s.pieza].bs[3];
+        (elegida.roza ||
+          suya.d < lim(T.P[suya.s.pieza].bs[3] * 0.12, 0.5, 1.6) ||
+          cerca.s.n === suya.s.n ||
+          X.dentroDe(suya.s.n, cerca.s.n));
     if (bien) q.sitio = { ...q.sitio, p: suya.s.p }; // las que hay a los dos lados valen igual
     contestar({
       bien,
       toque: elegida,
-      otra: !bien && cerca.d < lim(rc * 0.25, 1, 3.2) && cerca.s.n !== suya?.s.n ? { nombre: cerca.s.n, p: cerca.s.p } : null,
+      otra: !bien && cerca ? { nombre: cerca.s.n, p: cerca.s.p } : null,
     });
   }
 
