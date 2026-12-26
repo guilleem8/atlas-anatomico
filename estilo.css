@@ -19,6 +19,9 @@
   --dormido: #1f5fd0;
   --falla: #d3261a;
   --flojea: #c96a00;
+  --mano: #0b6f80;
+  --fuerza: #a85c00;
+  --nervio: #9a7400;
   --bien: #11704b;
   --mal: #7443b3;
   --duda: #b06f00;
@@ -50,6 +53,9 @@
     --dormido: #7fb0ff;
     --falla: #ff6a50;
     --flojea: #f5a94a;
+    --mano: #6fcbd8;
+    --fuerza: #f2ab4e;
+    --nervio: #ecc53c;
     --bien: #62d3a1;
     --mal: #c6a4f5;
     --duda: #f2b53f;
@@ -79,6 +85,9 @@
   --dormido: #7fb0ff;
   --falla: #ff6a50;
   --flojea: #f5a94a;
+  --mano: #6fcbd8;
+  --fuerza: #f2ab4e;
+  --nervio: #ecc53c;
   --bien: #62d3a1;
   --mal: #c6a4f5;
   --duda: #f2b53f;
@@ -770,7 +779,7 @@ h3 small {
 [data-tono="an"].punto {
   background: var(--an);
 }
-:is([data-tono="falla"], [data-tono="flojea"]).punto {
+:is([data-tono="falla"], [data-tono="flojea"], [data-tono="nervio"]).punto {
   background: var(--tono);
 }
 .cuadro {
@@ -1269,6 +1278,20 @@ summary::-webkit-details-marker {
 #partes {
   margin: 14px 20px 0;
 }
+#partes button {
+  flex: 1 1 auto;
+  padding: 0 7px;
+  font-size: 14px;
+}
+/* las tres formas de explorar: más discretas, que ya van debajo de otras pestañas */
+.tipos {
+  margin: 12px 20px 0;
+}
+.tipos button[aria-pressed="true"] {
+  background: var(--papel);
+  color: var(--tinta);
+  box-shadow: 0 0 0 1px var(--linea);
+}
 .mancha.dormida {
   --dolor: var(--dormido);
 }
@@ -1344,6 +1367,40 @@ summary::-webkit-details-marker {
 }
 .pasos li + li {
   margin-top: 8px;
+}
+/* exploración: cuánto acierta una prueba y la escala de fuerza */
+.fiable + .fiable {
+  margin-top: 12px;
+}
+.fiable + .nota {
+  margin-top: 10px;
+}
+.barra {
+  height: 8px;
+  margin-top: 7px;
+  border-radius: 4px;
+  background: var(--hueco);
+}
+.barra i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--tinta);
+}
+.mrc {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px 14px;
+  margin: 0;
+}
+.mrc dt {
+  font-weight: 650;
+}
+.mrc dd {
+  margin: 0;
+}
+.mrc + .nota {
+  margin-top: 12px;
 }
 #ficha .suelto {
   padding-bottom: 14px;
@@ -1720,6 +1777,15 @@ summary::-webkit-details-marker {
 }
 [data-tono="flojea"] {
   --tono: var(--flojea);
+}
+[data-tono="mano"] {
+  --tono: var(--mano);
+}
+[data-tono="fuerza"] {
+  --tono: var(--fuerza);
+}
+[data-tono="nervio"] {
+  --tono: var(--nervio);
 }
 [data-tono="bien"] {
   --tono: var(--bien);

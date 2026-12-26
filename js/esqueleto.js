@@ -113,7 +113,8 @@ export class Esqueleto {
 
   /**
    * postura: { tronco:[flex,incl,rot], cuello:[…], mandibula:[apertura,avance,lateral], hioides:cm,
-   *            der:{…}, izq:{…} }  — todo en grados salvo los desplazamientos (cm)
+   *            der:{…}, izq:{…} }  — todo en grados salvo los desplazamientos (cm): traslado, hioides, rotula y los cajones
+   *            raiz: dónde se coloca todo el cuerpo, como { q, t }, en vez de pelvis y traslado
    */
   poner(P) {
     const G = this.G,
@@ -128,6 +129,7 @@ export class Esqueleto {
     if (P.pelvis)
       G[0] = entorno(qMul(qEje(X, P.pelvis[0]), qMul(qEje(Z, P.pelvis[1] || 0), qEje(Y, -(P.pelvis[2] || 0)))), [0, 86, -0.5]);
     if (P.traslado) G[0] = { q: G[0].q, t: mas(G[0].t, P.traslado) };
+    if (P.raiz) G[0] = P.raiz;
     let k = 0,
       c = 0;
     for (let i = 1; i < this.NM - 2; i++) {
@@ -236,7 +238,7 @@ export class Esqueleto {
     q = qMul(q, qEje(jh.r, h.rot || 0));
     pon('gh', comp(T5, { q, t: menos(c1, giro(q, jh.c)) }));
     // ---- codo, antebrazo, muñeca
-    art('elbow', p.codo || 0);
+    art('elbow', p.codo || 0, p.codoValgo || 0);
     art('prosup', 0, 0, p.pron || 0);
     const m = p.muneca || [0, 0];
     art('wrist', m[0], m[1]);
@@ -263,20 +265,30 @@ export class Esqueleto {
     pon('hip', comp(padre('root'), entorno(qc, jc.c)));
     const r = p.rodilla || 0,
       jr = J[ix.knee],
-      rt = p.rodillaRot || 0;
+      rt = p.rodillaRot || 0,
+      qf = qEje(jr.f, r);
+    // lo que cede en una exploración: la tibia hacia delante (cm) y hacia fuera (valgo, en grados)
+    const cede = giro(qf, [0, 0, p.rodillaCajon || 0]);
     pon(
       'knee',
-      comp(W.hip, entorno(qMul(qEje(jr.f, r), qEje(jr.r, rt)), jr.c, [0, 0, -0.35 * Math.sin(Math.min(90, Math.max(0, r)) * D)])),
+      comp(
+        W.hip,
+        entorno(
+          qMul(qMul(qf, qEje(jr.r, rt)), qEje([0, 0, -1], p.rodillaValgo || 0)),
+          jr.c,
+          mas([0, 0, -0.35 * Math.sin(Math.min(90, Math.max(0, r)) * D)], cede),
+        ),
+      ),
     );
     {
       // la rótula se hunde en la tróclea a medida que rodea los cóndilos
       const jp = J[ix.patella],
         gr = r * 0.66,
         k = Math.min(2.05, 0.0165 * Math.max(0, r));
-      art('patella', gr, 0, 0, esc(giro(qEje(jp.f, gr), [0, 0.22, -0.9755]), k));
+      art('patella', gr, 0, 0, mas(esc(giro(qEje(jp.f, gr), [0, 0.22, -0.9755]), k), [-(p.rotula || 0), 0, 0]));
     }
     const t = p.tobillo || 0;
-    art('ankle', t);
+    art('ankle', t, 0, 0, [0, 0, p.tobilloCajon || 0]);
     art('subtalar', 0, p.inversion || 0);
     const pd = p.dedosPie || [0, 0, 0],
       ps = p.dedosPieSep || 0;
@@ -291,3 +303,4 @@ export class Esqueleto {
     pon('eye', comp(padre('C0-C1'), entorno(qMul(qEje([0, 1, 0], o[0]), qEje([1, 0, 0], -o[1])), J[ix.eye].c)));
   }
 }
+export { giro, mas, menos, esc, prod, punto, uni };

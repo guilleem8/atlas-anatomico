@@ -2,6 +2,7 @@
 // Aquí está lo común a todos; qué se dibuja y qué se cuenta en cada clase lo dice su archivo, como caso-nervio.js.
 // El visor, la cámara y las fichas son de app.js, que los presta en A.
 import { casosDeNervio } from './caso-nervio.js';
+import { casosDeExploracion } from './caso-exploracion.js';
 import { fuente } from './fuentes.js';
 import { enLado, normalDe } from './mapa.js';
 import { $, h, icono } from './interfaz.js';
@@ -90,12 +91,14 @@ export function montarClinica(A) {
           ),
         ),
       ),
+    /** cómo se llama un caso en los enlaces: [nombre, y debajo en pequeño] */
+    titulo: ref => CLASES[lee(ref).clase].titulo(ref),
     /** un caso en el que se puede tocar para abrirlo; ref: 'nervio-radial-2' */
     caso(ref, izq, texto = nombre(dato(ref)), sub) {
       return h(
         'button',
         { class: 'mov', onclick: () => A.irA({ ...dato(ref), izq }) },
-        icono('nervio'),
+        icono(CLASES[lee(ref).clase].icono),
         h('span', {}, texto, sub && h('small', {}, sub)),
       );
     },
@@ -133,7 +136,7 @@ export function montarClinica(A) {
       ),
     nota: () => h('p', { class: 'nota libro' }, 'Es para estudiar. No sirve para diagnosticar ni para tratar a nadie.'),
   };
-  const CLASES = { nervio: casosDeNervio(A, U) };
+  const CLASES = { nervio: casosDeNervio(A, U), explora: casosDeExploracion(A, U) };
 
   // ─────────────────────── de qué caso se habla
   /** 'nervio-radial-2' → { clase, id, j }, o null si no existe; sin nada detrás de la clase, su mapa */
@@ -160,6 +163,7 @@ export function montarClinica(A) {
   };
   const datos = () => ({ caso: refDe(s), j: s.j, izq: s.izq, ...K().datos?.(s) });
   U.dato = dato;
+  U.exploran = (ref, izq) => CLASES.explora.deCaso(ref, izq);
 
   // ─────────────────────── la escena
   let turno = 0;
@@ -171,6 +175,8 @@ export function montarClinica(A) {
     s.listo = false;
     escena.esc = { modos: v.modos, tintes: v.tintes, trazo: 0.45, tandas: 0.1 };
     A.camara.minimo = 7;
+    A.M.ponObjetos(null);
+    A.M.postura({});
     A.rotulos.ponePuntos([]);
     if (!faltan.length) return completa();
     Promise.all(faltan.map(f => A.cargar(f, true))).then(
@@ -211,10 +217,14 @@ export function montarClinica(A) {
       turno++;
       s = null;
       A.M.ponDolor(null);
+      A.M.ponObjetos(null);
+      A.M.postura({});
       A.rotulos.ponePuntos([]);
       A.rotulos.vaciar();
     },
     camara,
+    /** lo que se mueve solo, en cada fotograma; dice si aún se mueve */
+    paso: dt => !!s?.listo && !!K().paso?.(s, dt),
     girar(vista) {
       s.vista = vista || { az: A.camara.meta.az, el: A.ENTERO.el };
       s.entero = !vista;
@@ -239,7 +249,8 @@ export function montarClinica(A) {
       }
       const z = A.zona(),
         max = lim(Math.floor((z.y1 - z.y0) / 42), 3, z.x1 - z.x0 < 520 ? 4 : 9);
-      rotulos.poner(K().nombres(s, max), z, M.silueta(z.y0, z.y1) || undefined);
+      const it = K().nombres(s, max); // antes que la silueta: al buscarlos se mide lo que se ve
+      rotulos.poner(it, z, K().figura?.(s, z) || M.silueta(z.y0, z.y1) || undefined);
     },
   };
   /** vuelve a dibujar el mismo caso tras cambiar algo suyo */
@@ -255,6 +266,7 @@ export function montarClinica(A) {
     s.entero = false;
     camara();
   }
+  U.centra = centrar;
   U.centrar = () => h('div', { class: 'herramientas' }, A.herramienta('Centrar', 'centrar', centrar));
 
   /** abre un caso. d: { caso: 'nervio-radial', j: nivel, izq } y lo que añada su clase */
@@ -274,6 +286,12 @@ export function montarClinica(A) {
     s = nuevo;
     A.ponEscena(escena);
   }
+  const lista = c => $(`p-${c.parte}`).replaceChildren(...c.lista());
+  /** la lista de exploración ha pasado a pruebas, a fuerza o a palpar */
+  U.relista = () => {
+    lista(CLASES.explora);
+    A.pintarSalientes();
+  };
   return {
     abrir,
     nombre,
@@ -281,10 +299,14 @@ export function montarClinica(A) {
     vale: ref => !!lee(ref),
     dato,
     /** pinta en el panel la lista de cada clase */
-    listas: () => Object.values(CLASES).forEach(c => $(`p-${c.parte}`).replaceChildren(...c.lista())),
+    listas: () => Object.values(CLASES).forEach(lista),
     /** lesiones que dejan sin fuerza un músculo, y las de una pieza de nervio: secciones para sus fichas */
     deMusculo: (id, izq) => CLASES.nervio.deMusculo(id, izq),
     dePieza: (en, izq) => CLASES.nervio.dePieza(en, izq),
+    /** cómo se explora un músculo o cualquier otra pieza: enlaces para sus fichas */
+    exploraMusculo: (id, izq) => CLASES.explora.deMusculo(id, izq),
+    exploraPieza: (en, izq) => CLASES.explora.dePieza(en, izq),
+    icono: ref => CLASES[lee(ref).clase].icono,
     get abierto() {
       return E.escena === escena ? refDe(s) : null;
     },

@@ -77,6 +77,7 @@ export class Rotulos {
     this.L.splice(this.L.indexOf(r), 1);
   }
   /** items, del más al menos importante: [{ clave, texto, sub, tono, elegido, p:[x,y,z] | punto:()=>[x,y,z], pieza:{c,i,l} }]
+   *  lado: 0 o 1 si el nombre tiene que ir a la izquierda o a la derecha · mueve: aunque tenga tono, puede señalar otro punto de su pieza
    *  zona: { x0, x1, y0, y1 } en px · figura: [izquierda, derecha] en px */
   poner(items, zona, figura) {
     this.vaciar();
@@ -103,7 +104,7 @@ export class Rotulos {
         b.append(s);
       }
       b.addEventListener('click', () => this.tocar(it));
-      lados[ax < cx ? 0 : 1].push({ it, b, ax, ay, orden });
+      lados[it.lado ?? (ax < cx ? 0 : 1)].push({ it, b, ax, ay, orden });
     });
     // si un lado va muy cargado, pasa al otro lo que quede más cerca del centro
     const cabe = Math.max(2, Math.floor((zona.y1 - zona.y0) / (estrecho ? 34 : 30))),
@@ -162,12 +163,12 @@ export class Rotulos {
     columnas();
     // un nombre no puede tapar lo que señala: se busca otro punto de la pieza entre las dos columnas
     for (const r of [...this.L]) {
-      if (r.it.tono || (r.ax > this.xi + 8 && r.ax < this.xd - 8)) continue;
+      if ((r.it.tono && !r.it.mueve) || (r.ax > this.xi + 8 && r.ax < this.xd - 8)) continue;
       const p = r.it.pieza && this.M.anclar(r.it.pieza, this.xi + 12, this.xd - 12);
       if (p) {
         r.it.p = p;
         r.ay = this.M.proyectar(p)[1] * this.M.ch;
-      } else if (!r.it.elegido) this.#quitar(r);
+      } else if (!r.it.elegido && !r.it.mueve) this.#quitar(r);
     }
     columnas();
     this.L.sort((p, q) => p.ay - q.ay);

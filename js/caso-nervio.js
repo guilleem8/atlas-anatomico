@@ -331,6 +331,7 @@ export function casosDeNervio(A, U) {
           q.prueba.map(t => h('li', {}, t)),
         ),
       ),
+      A.siHay(U.exploran('nervio-' + s.id, s.izq), 'Míralo en la figura'),
       q.causas && h('section', {}, h('h3', {}, 'Por qué pasa'), h('p', {}, q.causas)),
       q.ojo &&
         h(
@@ -541,7 +542,9 @@ export function casosDeNervio(A, U) {
 
   return {
     parte: 'nervios',
+    icono: 'nervio',
     casos: NERVIOS,
+    titulo,
     mapa: '¿Dónde se te duerme?',
     abre(s, d) {
       if (s.id) return;

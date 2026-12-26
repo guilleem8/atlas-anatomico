@@ -2426,6 +2426,7 @@ function pintarSalientes() {
     ['movs', 'mov', !E.escena && E.mov?.v.id], // en un examen, la lista no puede dar la respuesta
     ['dolor', 'gatillo', E.dolor?.gatillo],
     ['nervios', 'caso', clinica?.abierto],
+    ['explora', 'caso', clinica?.abierto],
   ])
     for (const b of $('p-' + p).querySelectorAll(`[data-${dato}]`)) {
       const si = id === b.dataset[dato];
@@ -2439,6 +2440,7 @@ const PESTANAS = ['capas', 'lams', 'movs', 'clinica'],
   PARTES = [
     ['dolor', 'Dolor'],
     ['nervios', 'Nervios'],
+    ['explora', 'Exploración'],
   ];
 /** abre una pestaña del panel y, en la de clínica, una de sus partes */
 function pestana(p, parte = E.parte) {
@@ -2486,7 +2488,7 @@ function buscar() {
                     : e.dato.gatillo || e.dato.duele !== undefined
                       ? icono('dolor')
                       : e.dato.caso
-                        ? icono('nervio')
+                        ? icono(clinica.icono(e.dato.caso))
                         : null,
                 h('span', {}, e.n, h('small', {}, e.sub)),
               ),
@@ -2555,7 +2557,7 @@ const musculos = (idx, izq) =>
     { class: 'fichas' },
     idx.map(i => h('button', { onclick: () => irA({ musculo: T.musculos[i].id, izq }) }, T.musculos[i].n)),
   );
-function cabecera(ruta, nombre, latin, ingles) {
+function cabecera(ruta, nombre, latin, ingles, debajo) {
   const v = E.pila.at(-1),
     vuelta = v && volverA(v);
   return h(
@@ -2571,6 +2573,7 @@ function cabecera(ruta, nombre, latin, ingles) {
     h('h2', {}, nombre),
     latin && h('p', { class: 'latin', lang: 'la' }, latin),
     ingles && h('p', { class: 'ingles' }, 'En inglés: ', h('span', { lang: 'en' }, ingles)),
+    debajo && h('p', { class: 'ingles' }, debajo),
   );
 }
 const herramienta = (n, ic, al, on) =>
@@ -2821,6 +2824,7 @@ function fichaMusculo(s) {
         m.nv.length ? enlaces(m.nv, s.izq) : null,
       ),
     siHay(clinica.deMusculo(m.id, s.izq), 'Lesiones que lo dejan sin fuerza'),
+    siHay(clinica.exploraMusculo(m.id, s.izq), 'Cómo se explora'),
     ...referencias(s),
     herramientas(s),
   ];
@@ -2885,6 +2889,7 @@ function fichaPieza(s) {
       ),
     hu?.[0].length && seccion('Músculos que nacen aquí', musculos(hu[0], s.izq)),
     hu?.[1].length && seccion('Músculos que se insertan aquí', musculos(hu[1], s.izq)),
+    siHay(clinica.exploraPieza(q[2], s.izq), 'Cómo se explora'),
     otros.length > 0 &&
       h('details', {}, h('summary', {}, `Más en ${g[1].toLowerCase()} (${otros.length})`), enlaces(otros, s.izq)),
     ...referencias(s),
@@ -3437,6 +3442,7 @@ function bucle(t) {
     });
     vivo = true;
   }
+  if (E.escena?.esc && E.escena.paso?.(dt)) vivo = true;
   if (E.dolor?.onda && M.dolor && (E.dolor.onda.t || camara.casi())) {
     // cuando la cámara ya ha llegado, el dolor sale del punto
     const o = E.dolor.onda;
@@ -3906,6 +3912,7 @@ $('partes').append(
 $('b-nombres').addEventListener('click', () => {
   E.nombres = !E.nombres;
   sincronizar();
+  if (!E.nombres) rotulos.ocultar(); // al apagarlos se van en el acto
   pedirRotulos();
 });
 $('b-examen').addEventListener('click', () => {
@@ -4075,6 +4082,10 @@ const alcance = {
   pestana,
   arbol,
   refrescar,
+  pedirRotulos,
+  pintarSalientes,
+  siHay,
+  quieto: () => quieto.matches,
   ponEscena,
   montarEscena,
   deProbatura,

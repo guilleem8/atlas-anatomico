@@ -5,11 +5,11 @@
     <title>Atlas anatómico 3D</title>
     <meta
       name="claude:search"
-      content="Atlas de anatomía humana en 3D para girar el cuerpo, encender y apagar capas (huesos, músculos, nervios, vasos, órganos, ligamentos, piel), tocar cualquier estructura para verla sola, con su nombre, sus partes y su función, o quitarla con un bisturí. Incluye 91 láminas por regiones, 73 movimientos animados con los músculos que actúan, el dolor referido de 194 puntos gatillo, las lesiones de nervios y raíces (qué músculos fallan, qué piel se duerme y cómo se comprueba) y un examen por zonas que repite lo que se falla. Para estudiar medicina o fisioterapia. Se parece a Anatomy Learning."
+      content="Atlas de anatomía humana en 3D para girar el cuerpo, encender y apagar capas (huesos, músculos, nervios, vasos, órganos, ligamentos, piel), tocar cualquier estructura para verla sola, con su nombre, sus partes y su función, o quitarla con un bisturí. Incluye 91 láminas, 73 movimientos animados con los músculos que actúan, el dolor referido de 194 puntos gatillo, las lesiones de nervios y raíces, la exploración física con las manos sobre el cuerpo (pruebas, fuerza y palpación) y un examen por zonas. Para estudiar medicina o fisioterapia. Se parece a Anatomy Learning."
     />
     <meta
       name="description"
-      content="Cuerpo humano en 3D: enciende y apaga capas, toca cualquier estructura para ver su nombre y sus partes, y mira qué músculos hacen cada movimiento, a qué zonas mandan el dolor y qué falla cuando se daña un nervio."
+      content="Cuerpo humano en 3D: enciende y apaga capas, toca cualquier estructura para ver su nombre y sus partes, y mira qué músculos hacen cada movimiento, a qué zonas mandan el dolor, qué falla cuando se daña un nervio y cómo se explora cada zona."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/png" href="img/icono.png" />
@@ -71,6 +71,7 @@
           <div id="partes" class="segmentos" role="group" aria-label="Parte de la clínica"></div>
           <div id="p-dolor"></div>
           <div id="p-nervios" hidden></div>
+          <div id="p-explora" hidden></div>
         </div>
         <div id="p-busca" class="cuerpo" aria-live="polite" hidden></div>
       </section>
@@ -197,7 +198,29 @@
           Conroy, V. M. y otros.
           <a href="https://shop.lww.com/Kendall--M-sculos/p/9788419663344"
             ><cite>Kendall. Músculos. Función y pruebas mediante posturas y dolor</cite></a
-          >, 6.ª ed. Wolters Kluwer, 2024.
+          >, 6.ª ed. Wolters Kluwer, 2024. Para la fuerza.
+        </li>
+        <li>
+          Brown, M. y Avers, D.
+          <a href="https://tienda.elsevier.com/books/daniels-y-worthingham-tecnicas-de-balance-muscular/brown/978-84-1382-897-8"
+            ><cite>Daniels y Worthingham. Técnicas de balance muscular</cite></a
+          >, 11.ª ed. Elsevier, 2025. Para la fuerza.
+        </li>
+        <li>
+          Cleland, J. A. y otros.
+          <a href="https://tienda.elsevier.com/books/netter-exploracion-clinica-en-ortopedia/cleland/978-84-1382-121-4"
+            ><cite>Netter. Exploración clínica en ortopedia</cite></a
+          >, 4.ª ed. Elsevier, 2022. Para las pruebas.
+        </li>
+        <li>
+          Tixa, S. <cite>Atlas de anatomía palpatoria</cite>. Elsevier, 2024:
+          <a
+            href="https://tienda.elsevier.com/books/atlas-de-anatomia-palpatoria-tomo-1-cuello-tronco-y-miembro-superior/tixa/978-84-1382-695-0"
+            >tomo 1</a
+          >, 5.ª ed., y
+          <a href="https://tienda.elsevier.com/books/atlas-de-anatomia-palpatoria-tomo-2-miembro-inferior/tixa/978-84-1382-698-1"
+            >tomo 2</a
+          >, 6.ª ed. Para palpar.
         </li>
         <li>
           Donnelly, J. M. y otros.
@@ -215,7 +238,7 @@
         <li>
           OpenStax.
           <a href="https://github.com/openstax/osbooks-anatomy-physiology"><cite lang="en">Anatomy and Physiology 2e</cite></a
-          >, manual abierto: acción, origen e inserción de los músculos.
+          >, manual abierto: acción, origen e inserción de los músculos, y huesos que se tocan bajo la piel.
         </li>
         <li>Descripciones que acompañan a Z-Anatomy: nombres y partes de cada pieza.</li>
         <li>
@@ -234,8 +257,8 @@
           >. JOGNN, 2012. Dolor referido de la pelvis.
         </li>
         <li>
-          Lesiones de nervios y raíces: artículos médicos de PubMed y PubMed Central. Cada ficha termina con los suyos, con
-          enlace. Si de alguno solo se ha leído el resumen, se dice.
+          Nervios y exploración: artículos médicos de PubMed y PubMed Central. Cada ficha termina con los suyos, con enlace. Si de
+          alguno solo se ha leído el resumen, se dice.
         </li>
       </ul>
 
@@ -244,7 +267,9 @@
         Los movimientos son una simulación para estudiar: muestran qué músculos participan, no cuánta fuerza hace cada uno. Los
         mapas de dolor enseñan patrones habituales, que cambian de una persona a otra, y no bastan para un diagnóstico. Las fichas
         de nervios cuentan lo que puede fallar: en una persona no suele fallar todo a la vez, y el borde de la piel dormida cambia
-        de unas a otras. El examen pregunta lo que dicen las fichas, y lo que fallas se guarda solo en este navegador.
+        de unas a otras. Las de exploración enseñan cómo se coloca cada mano, pero explorar se aprende con alguien al lado que
+        sepa hacerlo, y una sola prueba no basta para confirmar ni descartar una lesión. El examen pregunta lo que dicen las
+        fichas, y lo que fallas se guarda solo en este navegador.
       </p>
       <p>
         Los textos son para estudiar. Están escritos a partir de las fuentes que se citan, no los ha revisado un profesional

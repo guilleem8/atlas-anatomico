@@ -4,6 +4,7 @@ import { MOVIMIENTOS, REGIONES } from './movimientos.js';
 import { LAMINAS } from './laminas.js';
 import { PUNTOS, ZONAS, REGIONES as CUERPO } from './dolor.js';
 import { NERVIOS, GRUPOS } from './nervios.js';
+import { EXPLORACION, REGIONES as LUGARES, TIPOS } from './exploracion.js';
 
 export const CAPAS = [
   { id: 'huesos', n: 'Huesos', color: ['#ead6ab'], sis: ['huesos', 'dientes', 'cartilagos', 'discos', 'senos'] },
@@ -256,6 +257,19 @@ export class Atlas {
       e.niveles.forEach((q, j) => {
         if (q.alias) mete(q.alias, [e.n, e.s, q.d], [e.n, q.c].filter(Boolean).join(' · '), 2.4, { caso, j });
       });
+    }
+    for (const id in EXPLORACION) {
+      const e = EXPLORACION[id],
+        lugar = LUGARES.find(g => g[0] === e.g)[1],
+        [, , , , tipo, palabras] = TIPOS.find(t => t[0] === e.k),
+        de = (...campos) => e.niveles.flatMap(q => campos.map(c => q[c]));
+      mete(
+        e.n,
+        [...new Set([e.sub, lugar, palabras, ...de('alias', 'c', 'busca')])],
+        [tipo, lugar, e.sub].filter(Boolean).join(' · '),
+        2.2,
+        { caso: 'explora-' + id },
+      );
     }
     const vistos = new Set();
     for (const p of this.P) {

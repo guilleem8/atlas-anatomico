@@ -53,6 +53,7 @@ export class Motor {
     this.solo = 0; // 1: la pieza se ve aislada y no recibe la sombra de las que faltan
     this.elegidas = [];
     this.dolor = null; // mapa de dolor que se pinta sobre la piel (ponDolor)
+    this.objetos = null; // lo que acompaña al cuerpo sin ser suyo (ponObjetos)
     this.lienzos = new Map();
     this.objetivos = new Map();
     this.prog = {
@@ -263,6 +264,42 @@ export class Motor {
   postura(p) {
     this.esq.poner(p);
     this.huesosSucios = this.sucio = true;
+  }
+  /** manos, flechas y camilla, ya colocadas: { v: Float32Array con sitio, hacia dónde mira, color y oclusión, i: triángulos }, o null */
+  ponObjetos(m) {
+    const gl = this.gl;
+    this.sucio = true;
+    if (!m?.i.length) {
+      if (this.objetos) this.objetos.n = 0;
+      return;
+    }
+    let o = this.objetos;
+    if (!o) {
+      this.prog.objeto = this.#prog(S.VS_OBJETO, S.FS_OBJETO, []);
+      this.prog.objetoZ = this.#prog(S.VS_OBJETO, S.FS_NADA, []);
+      this.prog.hueco = this.#prog(S.VS_OBJETO, S.FS_HUECO, []);
+      o = this.objetos = { vao: gl.createVertexArray(), v: gl.createBuffer(), i: gl.createBuffer() };
+      gl.bindVertexArray(o.vao);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, o.i);
+      gl.bindBuffer(gl.ARRAY_BUFFER, o.v);
+      [3, 3, 4].forEach((n, k) => {
+        gl.enableVertexAttribArray(k);
+        gl.vertexAttribPointer(k, n, gl.FLOAT, false, 40, k * 12);
+      });
+    }
+    gl.bindVertexArray(o.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, o.v);
+    gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.i, gl.DYNAMIC_DRAW);
+    gl.bindVertexArray(null);
+    o.n = m.i.length;
+  }
+  #dibujarObjetos(q) {
+    const { gl, objetos: o } = this;
+    if (!o?.n) return;
+    this.#usar(this.prog[q]);
+    gl.bindVertexArray(o.vao);
+    gl.drawElements(gl.TRIANGLES, o.n, gl.UNSIGNED_INT, 0);
   }
 
   #listas(c) {
@@ -571,6 +608,7 @@ export class Motor {
     gl.disable(gl.CULL_FACE);
     gl.depthFunc(gl.LEQUAL);
     this.#dibujar(OPACO, this.prog.opaco, this.prog.opacoM, this.prog.opacoH);
+    this.#dibujarObjetos('objeto');
     const ao = this.calidad > 0;
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, o.fm);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, o.fz);
@@ -590,12 +628,15 @@ export class Motor {
       gl.viewport(0, 0, W * 2, H * 2);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       this.#dibujar(OPACO, this.prog.nada, this.prog.nadaM);
+      this.#dibujarObjetos('objetoZ');
       gl.viewport(0, 0, W, H);
     }
     // rayos X: primero la profundidad, luego solo la superficie más próxima
     const velados = this.capas.filter(c => this.#listas(c)[VELO].length);
-    // en los movimientos van por tandas: así un hueso translúcido se ve a través de un músculo translúcido
-    const tandas = this.tandas ? [velados.filter(c => !c.m), velados.filter(c => c.m)] : [velados];
+    // en los movimientos van por tandas: así un hueso translúcido se ve a través de un músculo translúcido, y los dos a través de la piel
+    const tandas = this.tandas
+      ? [velados.filter(c => !c.m && c.nombre !== 'piel'), velados.filter(c => c.m), velados.filter(c => c.nombre === 'piel')]
+      : [velados];
     let otra = false;
     for (const t of tandas) {
       if (!t.length) continue;
@@ -604,6 +645,7 @@ export class Motor {
       if (otra) {
         gl.clear(gl.DEPTH_BUFFER_BIT);
         this.#dibujar(OPACO, this.prog.nada, this.prog.nadaM);
+        this.#dibujarObjetos('objetoZ');
       }
       this.#dibujar(VELO, this.prog.nada, this.prog.nadaM, this.prog.nada, t);
       gl.colorMask(true, true, true, true);
@@ -740,6 +782,7 @@ export class Motor {
         }
       return m;
     };
+    this.#dibujarObjetos('hueco');
     this.#dibujar(antes, this.prog.id, this.prog.idM);
     let m = lee();
     if (m === null) {
@@ -974,6 +1017,7 @@ export class Motor {
       w = ancho,
       h = Math.max(8, Math.round((ancho * this.ch) / this.cw));
     const fin = this.#pasadaId(this.#lienzoId(w, h), this.VP);
+    this.#dibujarObjetos('hueco'); // lo que tapa una mano no se ve
     this.#dibujar(OPACO, this.prog.id, this.prog.idM);
     if (velos) this.#dibujar(VELO, this.prog.id, this.prog.idM);
     const b = new Uint8Array(w * h * 4),

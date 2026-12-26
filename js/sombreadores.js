@@ -146,6 +146,23 @@ void main(){
   o=vec4(clamp(c,0.,1.),1.);
 }`;
 
+// Lo que no es del cuerpo: las manos de quien explora, sus flechas y la camilla (manos.js). Ya viene en su sitio.
+export const VS_OBJETO = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC; // color y oclusión
+uniform mat4 uVP; out vec3 vN, vP; out vec4 vC;
+void main(){ vN=aN; vP=aP; vC=aC; gl_Position=uVP*vec4(aP,1.); }`;
+export const FS_OBJETO = `#version 300 es
+precision highp float;
+in vec3 vN, vP; in vec4 vC; uniform vec3 uOjo, uL1, uCielo; out vec4 o;
+void main(){ // el mismo modelado que el cuerpo, en liso
+  vec3 N=normalize(vN), V=normalize(uOjo-vP), h=vC.rgb; if(dot(N,V)<0.) N=-N;
+  float nv=dot(N,V), nl=dot(N,uL1), env=.3, d=clamp((nl+env)/(1.+env),0.,1.), oc=mix(.4,1.,vC.a), reb=smoothstep(-.10,-.85,nl)*(1.-nv*.6);
+  float t=(.30+.60*pow(d,.92)-.05*exp(-pow((nl+env)/.24,2.))+.10*reb+.04*dot(N,uCielo))*oc-.15*pow(1.-nv,3.);
+  vec3 c=mix(h*.30,h*.68,clamp(t/.31,0.,1.)); c=mix(c,h,clamp((t-.29)/.31,0.,1.)); c=mix(c,mix(h,vec3(1.),.62),clamp((t-.58)/.42,0.,1.));
+  o=vec4(clamp(c,0.,1.),1.);
+}`;
+
 export const FS_RAYOSX = `#version 300 es
 precision highp float; precision highp int;
 in vec3 vN, vP; flat in vec4 vA; flat in vec4 vB; flat in int vParte; in vec4 vCol, vSom, vTin, vLuz, vQ;
@@ -189,6 +206,10 @@ void main(){ vec3 N=normalize(vN), V=normalize(uOjo-vP); float f=pow(1.-abs(dot(
 
 export const FS_NADA = `#version 300 es
 precision mediump float; out vec4 o; void main(){ o=vec4(1.); }`;
+
+// las manos y la camilla, al buscar qué pieza se ve: tapan, pero no son ninguna
+export const FS_HUECO = `#version 300 es
+precision mediump float; layout(location=0) out vec4 o; layout(location=1) out vec4 z; void main(){ o=z=vec4(0.); }`;
 
 export const FS_ID = `#version 300 es
 precision highp float; precision highp int;
