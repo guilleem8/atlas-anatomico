@@ -1,4 +1,4 @@
-// Cuentas del mapa de dolor: lleva las zonas de dolor.js a la piel del modelo y busca desde dónde se ven mejor.
+// Cuentas de los mapas de la piel: lleva las zonas de dolor.js y de nervios.js a la piel del modelo y busca desde dónde se ven mejor.
 import { ZONAS, PUNTOS } from './dolor.js';
 
 /** puntos gatillo que mandan dolor a una zona, primero los que la tienen de zona principal: [{ musculo, j, principal }] */
@@ -81,8 +81,8 @@ export class Piel {
       p[0] > 0,
     );
   }
-  /** hacia dónde mira la piel en el sitio más próximo a un punto */
-  normal([x, y, z]) {
+  /** el sitio de la piel más próximo a un punto: { p: dónde está, n: hacia dónde mira } */
+  sitio([x, y, z]) {
     const { V, N } = this,
       k = x > 0 ? -1 : 1;
     let m = 0,
@@ -94,18 +94,19 @@ export class Piel {
         m = i;
       }
     }
-    return [N[m] * k, N[m + 1], N[m + 2]];
+    return { p: [V[m] * k, V[m + 1], V[m + 2]], n: [N[m] * k, N[m + 1], N[m + 2]] };
   }
-  /** los trazos de una zona: [{ a, b: extremos, r: radio, d: hacia dónde mira ahí la piel }] */
+  /** los trazos de una zona, { t } o una de las ZONAS: [{ a, b: extremos, r: radio, d: hacia dónde mira ahí la piel }] */
   trazos(zona, izq = false) {
+    if (!zona.t) zona = ZONAS[zona];
     let L = this.hechos.get(zona);
     if (!L) {
-      L = ZONAS[zona].t.flatMap(([r, ...q]) => {
+      L = zona.t.flatMap(([r, ...q]) => {
         const P = [];
         for (let i = 0; i < q.length; i += 3) P.push(q.slice(i, i + 3));
         if (P.length < 2) P.push(P[0]);
         return P.slice(1).map((b, i) => {
-          const [m, n] = [this.normal(P[i]), this.normal(b)],
+          const [m, n] = [this.sitio(P[i]).n, this.sitio(b).n],
             s = m.map((x, k) => x + n[k]),
             l = Math.hypot(...s) || 1;
           return { a: P[i], b, r, d: s.map(x => x / l) };
@@ -134,14 +135,14 @@ export class Piel {
       }
     return R;
   }
-  /** la zona que hay en un sitio de la piel o, si no hay ninguna, la más próxima a menos de «fuera» centímetros */
-  zonaEn(p, fuera = 3.5) {
+  /** la zona de una tabla que hay en un sitio de la piel o, si no hay ninguna, la más próxima a menos de «fuera» centímetros */
+  zonaEn(p, fuera = 3.5, tabla = ZONAS) {
     const q = enLado(p, p[0] > 0),
-      n = this.normal(q);
+      { n } = this.sitio(q);
     let zona = null,
       nota = 1 + fuera;
-    for (const z in ZONAS)
-      for (const t of this.trazos(z)) {
+    for (const z in tabla)
+      for (const t of this.trazos(tabla[z])) {
         // entre dos que se pisan gana aquella a la que el toque cae más al centro
         const e = borde(t, ...q, ...n),
           m = e < 0 ? 1 + e / t.r : 1 + e;
@@ -175,13 +176,15 @@ export function aLaVista(M, { p, n }, fondo = 1.6, minimo = 0.15) {
   return de(n, d) > minimo * l && !M.tapado(p, fondo);
 }
 /** Busca desde dónde se ve mejor algo y devuelve { az, el }.
- *  muestras: { p, n: hacia dónde mira, s: cuánto cuenta } · marco(vista): la cámara que lo encuadra · velos: lo translúcido también tapa
+ *  muestras: { p, n: hacia dónde mira, s: cuánto cuenta, velo: si lo translúcido lo tapa } · marco(vista): la cámara que lo encuadra
+ *  velos: lo que vale «velo» cuando no se dice
  *  desde: la vista que ya hay, que gana si las otras no son claramente mejores */
 export function mirador(M, muestras, marco, velos = true, desde = null) {
   const paso = Math.ceil(muestras.length / 260),
     Q = muestras.filter((_, i) => i % paso === 0),
     total = Q.reduce((t, q) => t + q.s, 0) || 1,
-    nota = (f, vale) => Q.reduce((t, q) => t + (vale(q) ? q.s * Math.max(0, de(q.n, f)) : 0), 0) / total,
+    nota = (f, vale, G = Q) => G.reduce((t, q) => t + (vale(q) ? q.s * Math.max(0, de(q.n, f)) : 0), 0) / total,
+    grupos = [true, false].map(velo => [velo, Q.filter(q => (q.velo ?? velos) === velo)]).filter(g => g[1].length),
     V = [];
   // primero, cuánto quedaría de cara desde cada dirección; luego, de mejor a peor, cuánto de eso no lo tapa nada
   for (const el of [4, 32, -26, 62, -62])
@@ -201,8 +204,11 @@ export function mirador(M, muestras, marco, velos = true, desde = null) {
     if (mejor?.n >= v.n) break; // ni sin nada delante ganaría
     M.cam = marco({ az: v.az, el: v.el });
     M.matrices(M.cw, M.ch);
-    M.visibles(128, velos);
-    v.n = nota(v.f, q => !M.tapado(q.p, velos ? 1.6 : 0.8)) - v.pega;
+    v.n = -v.pega;
+    for (const [velo, G] of grupos) {
+      M.visibles(128, velo);
+      v.n += nota(v.f, q => !M.tapado(q.p, velo ? 1.6 : 0.8), G);
+    }
     if (!(mejor?.n >= v.n)) mejor = v;
   }
   M.cam = antes;

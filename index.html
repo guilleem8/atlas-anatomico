@@ -5,11 +5,11 @@
     <title>Atlas anatómico 3D</title>
     <meta
       name="claude:search"
-      content="Atlas de anatomía humana en 3D para girar el cuerpo, encender y apagar capas (huesos, músculos, nervios, vasos, órganos, ligamentos, piel), tocar cualquier estructura para verla sola, con su nombre, sus partes y su función, o quitarla con un bisturí. Incluye 91 láminas por regiones, 73 movimientos animados con los músculos que actúan, el mapa del dolor referido de 194 puntos gatillo miofasciales y un examen con preguntas por zonas que repite lo que se falla. Para estudiar medicina o fisioterapia. Se parece a Anatomy Learning."
+      content="Atlas de anatomía humana en 3D para girar el cuerpo, encender y apagar capas (huesos, músculos, nervios, vasos, órganos, ligamentos, piel), tocar cualquier estructura para verla sola, con su nombre, sus partes y su función, o quitarla con un bisturí. Incluye 91 láminas por regiones, 73 movimientos animados con los músculos que actúan, el dolor referido de 194 puntos gatillo, las lesiones de nervios y raíces (qué músculos fallan, qué piel se duerme y cómo se comprueba) y un examen por zonas que repite lo que se falla. Para estudiar medicina o fisioterapia. Se parece a Anatomy Learning."
     />
     <meta
       name="description"
-      content="Cuerpo humano en 3D: enciende y apaga capas, toca cualquier estructura para ver su nombre y sus partes, y mira qué músculos hacen cada movimiento y a qué zonas mandan el dolor sus puntos gatillo."
+      content="Cuerpo humano en 3D: enciende y apaga capas, toca cualquier estructura para ver su nombre y sus partes, y mira qué músculos hacen cada movimiento, a qué zonas mandan el dolor y qué falla cuando se daña un nervio."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/png" href="img/icono.png" />
@@ -42,7 +42,7 @@
         </button>
       </header>
 
-      <section id="panel" aria-label="Capas, láminas, movimientos y dolor">
+      <section id="panel" aria-label="Capas, láminas, movimientos y clínica">
         <button id="asa" type="button" aria-label="Cambiar la altura del panel"></button>
         <div id="busca">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -52,7 +52,7 @@
             id="busqueda"
             type="search"
             placeholder="Buscar"
-            aria-label="Buscar una estructura, una lámina, un movimiento o una zona que duele"
+            aria-label="Buscar una estructura, una lámina, un movimiento, una lesión o una zona que duele"
             autocomplete="off"
             spellcheck="false"
           />
@@ -62,12 +62,16 @@
           <button id="t-capas" type="button" role="tab" aria-selected="true" aria-controls="p-capas">Capas</button>
           <button id="t-lams" type="button" role="tab" aria-selected="false" aria-controls="p-lams">Láminas</button>
           <button id="t-movs" type="button" role="tab" aria-selected="false" aria-controls="p-movs">Movimientos</button>
-          <button id="t-dolor" type="button" role="tab" aria-selected="false" aria-controls="p-dolor">Dolor</button>
+          <button id="t-clinica" type="button" role="tab" aria-selected="false" aria-controls="p-clinica">Clínica</button>
         </div>
         <div id="p-capas" class="cuerpo" role="tabpanel" aria-labelledby="t-capas"></div>
         <div id="p-lams" class="cuerpo" role="tabpanel" aria-labelledby="t-lams" hidden></div>
         <div id="p-movs" class="cuerpo" role="tabpanel" aria-labelledby="t-movs" hidden></div>
-        <div id="p-dolor" class="cuerpo" role="tabpanel" aria-labelledby="t-dolor" hidden></div>
+        <div id="p-clinica" class="cuerpo" role="tabpanel" aria-labelledby="t-clinica" hidden>
+          <div id="partes" class="segmentos" role="group" aria-label="Parte de la clínica"></div>
+          <div id="p-dolor"></div>
+          <div id="p-nervios" hidden></div>
+        </div>
         <div id="p-busca" class="cuerpo" aria-live="polite" hidden></div>
       </section>
 
@@ -229,14 +233,22 @@
             ><cite lang="en">Recognizing myofascial pelvic pain in the female patient with chronic pelvic pain</cite></a
           >. JOGNN, 2012. Dolor referido de la pelvis.
         </li>
+        <li>
+          Lesiones de nervios y raíces: artículos médicos de PubMed y PubMed Central. Cada ficha termina con los suyos, con
+          enlace. Si de alguno solo se ha leído el resumen, se dice.
+        </li>
       </ul>
 
       <h3>Uso</h3>
       <p>
         Los movimientos son una simulación para estudiar: muestran qué músculos participan, no cuánta fuerza hace cada uno. Los
-        mapas de dolor enseñan patrones habituales, que cambian de una persona a otra, y no bastan para un diagnóstico. El examen
-        pregunta lo que dicen las fichas, y lo que fallas se guarda solo en este navegador. Los textos son generales y no
-        sustituyen la opinión de un profesional sanitario.
+        mapas de dolor enseñan patrones habituales, que cambian de una persona a otra, y no bastan para un diagnóstico. Las fichas
+        de nervios cuentan lo que puede fallar: en una persona no suele fallar todo a la vez, y el borde de la piel dormida cambia
+        de unas a otras. El examen pregunta lo que dicen las fichas, y lo que fallas se guarda solo en este navegador.
+      </p>
+      <p>
+        Los textos son para estudiar. Están escritos a partir de las fuentes que se citan, no los ha revisado un profesional
+        sanitario y no sustituyen su opinión.
       </p>
     </dialog>
     <script>

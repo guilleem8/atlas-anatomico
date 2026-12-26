@@ -3,6 +3,7 @@ import { json, descomprimir, decodificar, solapar } from './decodificar.js';
 import { MOVIMIENTOS, REGIONES } from './movimientos.js';
 import { LAMINAS } from './laminas.js';
 import { PUNTOS, ZONAS, REGIONES as CUERPO } from './dolor.js';
+import { NERVIOS, GRUPOS } from './nervios.js';
 
 export const CAPAS = [
   { id: 'huesos', n: 'Huesos', color: ['#ead6ab'], sis: ['huesos', 'dientes', 'cartilagos', 'discos', 'senos'] },
@@ -232,6 +233,29 @@ export class Atlas {
       const { n, r, s } = ZONAS[z],
         lugar = CUERPO.find(c => c[0] === r)[1];
       mete(n, ['dolor duele dolor referido', s, lugar], 'Dónde duele · ' + lugar, 2.1, { duele: z });
+    }
+    mete(
+      '¿Dónde se te duerme?',
+      ['hormigueo piel dormida dermatoma dermatomas sensibilidad nervio raíz zona'],
+      'Nervios y raíces · Toca la zona',
+      3.2,
+      { caso: 'nervio' },
+    );
+    for (const id in NERVIOS) {
+      const e = NERVIOS[id],
+        caso = 'nervio-' + id,
+        propio = /^Nervio/.test(e.n);
+      mete(
+        propio ? `Lesión de${/^Nervios/.test(e.n) ? ' los' : 'l'} ${e.n[0].toLowerCase()}${e.n.slice(1)}` : e.n,
+        [e.n, e.la, e.s, e.r, 'lesión parálisis dormido hormigueo fuerza', e.disco && 'dermatoma miotoma hernia de disco'],
+        (propio ? 'Nervios · ' : 'Raíces · ') + GRUPOS.find(g => g[0] === e.g)[1],
+        2.1,
+        { caso },
+      );
+      if (e.busca) mete(e.busca, [e.n], e.n + ' · Dolor que baja por la pierna', 2.4, { caso });
+      e.niveles.forEach((q, j) => {
+        if (q.alias) mete(q.alias, [e.n, e.s, q.d], [e.n, q.c].filter(Boolean).join(' · '), 2.4, { caso, j });
+      });
     }
     const vistos = new Set();
     for (const p of this.P) {

@@ -10,6 +10,7 @@ import { SECCIONES, LAMINAS, clavesDe, laminasCon, seccionDe } from './laminas.j
 import { PUNTOS, ZONAS, REGIONES as CUERPO } from './dolor.js';
 import { Piel, origenes, enLado, normalDe, aLaVista, mirador } from './mapa.js';
 import { montarAula } from './aula.js';
+import { montarClinica } from './clinica.js';
 import { $, h, icono, interruptor } from './interfaz.js';
 
 const app = $('app'),
@@ -20,7 +21,8 @@ const NEGRO = [0.05, 0.05, 0.06],
 const TONO = { ag: [0.93, 0.22, 0.12], si: [0.96, 0.62, 0.12], an: [0.36, 0.64, 1] };
 const CORTE = [0.86, 0.17, 0.11],
   SACAR = 0.5; // color de lo que se va a quitar y segundos que tarda en salir
-// la lámina: papel, tinta del contorno, sombra de contacto, borde de lo elegido, gris de lo que acompaña y rojo del dolor
+// la lámina: papel, tinta del contorno, sombra de contacto, borde de lo elegido, gris de lo que acompaña, rojo del dolor y azul de
+// la piel dormida
 const TEMAS = {
   claro: {
     fondo: '#ffffff',
@@ -30,6 +32,7 @@ const TEMAS = {
     claro: 1,
     gris: [0.9, 0.895, 0.885],
     dolor: [0.8, 0.07, 0.13],
+    dormido: [0.12, 0.36, 0.8],
   },
   oscuro: {
     fondo: '#1b1a19',
@@ -39,6 +42,7 @@ const TEMAS = {
     claro: 0,
     gris: [0.4, 0.395, 0.39],
     dolor: [0.96, 0.2, 0.24],
+    dormido: [0.3, 0.58, 1],
   },
 };
 const noche = matchMedia('(prefers-color-scheme: dark)');
@@ -54,7 +58,7 @@ function ponTema() {
 const lim = (x, a, b) => Math.min(b, Math.max(a, x)),
   suave = u => u * u * (3 - 2 * u);
 let T, M, esq, camara, rotulos; // atlas, motor, esqueleto, cámara, rótulos
-let aula; // el examen
+let aula, clinica; // el examen y los casos clínicos
 const L = {},
   pedidas = {}; // capas del motor ya cargadas y promesas de carga, por archivo
 
@@ -80,9 +84,10 @@ const E = {
   contrae: null,
   mov: null,
   dolor: null, // mapa de dolor abierto: { gatillo: músculo, j: punto, izq } o { duele: zona, izq }
-  escena: null, // el examen, cuando ocupa la ficha: ver ponEscena
+  escena: null, // el examen o un caso clínico, cuando ocupa la ficha: ver ponEscena
   vel: 1,
   pestana: 'capas',
+  parte: 'dolor', // lo que se ve en la pestaña de clínica
   region: 'codo',
 };
 CAPAS.forEach(c => {
@@ -275,16 +280,18 @@ function refrescar() {
   pintarPildora();
 }
 /** Dibuja una escena preparada: sale solo lo que dice, y como lo dice.
- *  modos: clave → modo · tintes: clave → [color, fuerza] · marco: claves que llevan el borde de lo elegido */
-function pintarEscena({ modos, tintes, marco = [], trazo = 1, tandas = 0 }) {
+ *  modos: clave → modo · tintes: clave → [color, o su nombre en el tema, fuerza] · marco: claves que llevan el borde de lo elegido
+ *  piel: lo que va pintado sobre la piel, { trazos, n: cuántos son lisos, color } */
+function pintarEscena({ modos, tintes, marco = [], trazo = 1, tandas = 0, piel = null }) {
   cadaPieza((c, i, l, p) => {
     const k = p.gi * 2 + l,
       m = (!deBase.has(k) && modos.get(k)) || OCULTO,
       t = tintes?.get(k);
     M.modo(c, i, l, m === OPACO && VELADAS.has(p.gi) ? VELO : m);
     if (p.gi === negra) M.tinte(c, i, l, NEGRO, 1);
-    else M.tinte(c, i, l, t ? t[0] : null, t ? t[1] : 0);
+    else M.tinte(c, i, l, t ? tema[t[0]] || t[0] : null, t ? t[1] : 0);
   });
+  M.ponDolor(piel?.trazos || null, piel ? { n: piel.n, color: tema[piel.color], grano: 7.5 } : {});
   M.trazo = trazo;
   M.tandas = tandas;
   M.elegidas = refs(marco);
@@ -492,19 +499,21 @@ const volverA = d =>
   d.examen
     ? 'Volver al examen'
     : 'Volver a ' +
-      (d.lamina
-        ? LAM.get(d.lamina).n
-        : d.movimiento
-          ? T.V[d.movimiento].n
-          : d.gatillo
-            ? 'los puntos gatillo: ' + T.M[d.gatillo].n
-            : d.duele !== undefined
-              ? ZONAS[d.duele]?.n || '¿Dónde duele?'
-              : nombreDe(d));
+      (d.caso
+        ? clinica.nombre(d)
+        : d.lamina
+          ? LAM.get(d.lamina).n
+          : d.movimiento
+            ? T.V[d.movimiento].n
+            : d.gatillo
+              ? 'los puntos gatillo: ' + T.M[d.gatillo].n
+              : d.duele !== undefined
+                ? ZONAS[d.duele]?.n || '¿Dónde duele?'
+                : nombreDe(d));
 /** guarda la ficha abierta para poder volver a ella */
 function apilar(d) {
   const a = actual();
-  if (!a || ['examen', 'lamina', 'movimiento', 'gatillo', 'duele', 'musculo', 'pieza'].every(k => a[k] === d[k])) return;
+  if (!a || ['examen', 'caso', 'lamina', 'movimiento', 'gatillo', 'duele', 'musculo', 'pieza'].every(k => a[k] === d[k])) return;
   E.pila.push(a);
   if (E.pila.length > 30) E.pila.shift();
 }
@@ -582,6 +591,7 @@ function atras() {
   E.pila = P;
   if (!d) cerrarFicha();
   else if (d.examen) aula.seguir();
+  else if (d.caso) clinica.abrir(d, { atras: true });
   else if (d.lamina) abrirLamina(d.lamina, { atras: true });
   else if (d.movimiento) abrirMovimiento(d.movimiento, { lado: d.lado, atras: true });
   else if (d.gatillo || d.duele !== undefined) abrirDolor(d, { atras: true });
@@ -592,7 +602,7 @@ function cerrarFicha() {
   else if (E.sel) soltar();
   else if (lamina()) verTodo();
 }
-/** cierra el examen, el movimiento o el mapa de dolor que haya abierto; callado: lo que viene después ya mueve la cámara */
+/** cierra el examen, el caso, el movimiento o el mapa de dolor que haya abierto; callado: lo que viene después ya mueve la cámara */
 function cerrarEscena(callado) {
   if (E.escena) quitarEscena(callado);
   if (E.mov) cerrarMovimiento(callado);
@@ -602,14 +612,17 @@ function cerrarEscena(callado) {
  *  monta(): prepara esc, lo que se dibuja (ver pintarEscena), o null para dejar el cuerpo como estaba · justa: la hoja del
  *  móvil se ajusta a lo que lleva, hasta esa parte de la pantalla · datos(): para volver a ella · hash() · donde(): qué ficha
  *  es · ficha() · alSalir(callado) · y, mientras haya esc: camara(), girar(vista), rotular(), calla(), tecla(e) y
- *  tocar(x, y, doble, con ratón) */
+ *  tocar(x, y, doble, con ratón). Si quiere, también pista(x, y), lo que se dice al pasar por encima (null, nada; undefined, el
+ *  nombre de la pieza), y compania(), los botones de debajo de la figura: [[nombre, puesto, al tocarlo]] */
 function ponEscena(x) {
+  const ocupada = E.mov || E.dolor || E.escena?.esc; // la figura la tenía otra
   tomarBisturi(false);
   if (E.escena !== x) cerrarEscena(true);
   if (E.sel) quitarSel();
   E.vuelta = null;
   E.escena = x;
   montarEscena();
+  if (ocupada && !x.esc) encuadrarFigura();
   pintarModo();
   pintarPildora();
   pintarSalientes();
@@ -659,7 +672,9 @@ function quitarEscena(callado) {
   }
   pintarFicha();
   pintarSalientes();
-  if (ocupaba && !callado) encuadrarFigura();
+  if (callado) return;
+  pintarModo();
+  if (ocupaba) encuadrarFigura();
 }
 /** deja de enseñar solo unas piezas; al salir de una lámina vuelven a estar ocultas las que ya lo estaban */
 function dejarAislado() {
@@ -938,13 +953,14 @@ function pasar(x, y) {
     };
   if (t - tPista < Math.max(45, costePista * 5)) return;
   tPista = t;
-  if (E.dolor) {
-    const z = zonaBajo(x, y)?.duele;
+  const z = E.dolor ? zonaBajo(x, y)?.duele : null,
+    dice = E.dolor ? z && nombreZona(z) : E.escena?.esc ? E.escena.pista?.(x, y) : undefined;
+  if (dice !== undefined) {
     costePista = performance.now() - t;
-    cartel.hidden = !z;
-    lienzo.style.cursor = z ? 'pointer' : '';
-    if (z) {
-      cartel.textContent = nombreZona(z);
+    cartel.hidden = !dice;
+    lienzo.style.cursor = dice ? 'pointer' : '';
+    if (dice) {
+      cartel.textContent = dice;
       junto();
     }
     return;
@@ -1679,7 +1695,7 @@ function rotularMovimiento() {
 
 // ───────────────────────── dolor referido
 let piel = null; // la piel del modelo, para saber qué zona hay en cada sitio
-const miras = new Map(); // desde dónde se ve mejor cada mapa, en el lado derecho: el izquierdo es su reflejo
+const miras = new Map(); // desde dónde se ve mejor cada mapa o cada caso, en el lado derecho: el izquierdo es su reflejo
 const PECHO = new Set(['pecho', 'pecho-franjas', 'mama', 'esternon', 'esternon-alto', 'infraclavicular']); // su ficha avisa del corazón
 const nombreZona = z => ZONAS[z].n;
 /** Abre un mapa de dolor. d: { gatillo: músculo, j, izq } enseña a qué zonas manda el dolor uno de sus puntos,
@@ -1704,7 +1720,7 @@ function abrirDolor(d, { atras = false, toque = false } = {}) {
   M.elegidas = [];
   rotulos.vaciar();
   rotulos.ponePuntos([]);
-  pestana('dolor');
+  pestana('clinica', 'dolor');
   deDolor.filter(f => !L[f]).forEach(f => cargar(f, true));
   refrescar();
   pintarFicha();
@@ -1829,9 +1845,7 @@ function camaraDolor() {
     camara.ir({ ...ENTERO, ...s.vista });
     return;
   }
-  const libre = M.cw - margen.l - margen.r,
-    ancho = !E.nombres ? 0.86 : libre < 520 ? 0.56 : lim(1 - 290 / libre, 0.5, 0.7),
-    superficie = z => z.piel.reduce((t, q) => t + q.s, 0),
+  const superficie = z => z.piel.reduce((t, q) => t + q.s, 0),
     suma = s.zonas.filter(z => z.principal).reduce((t, z) => t + superficie(z), 0) || 1;
   let P, Q, minimo;
   if (s.cerca) {
@@ -1848,18 +1862,25 @@ function camaraDolor() {
     Q = [...deZona, ...puntos.map(q => ({ ...q, s: ((s.gatillo ? 0.35 : 0.15) * suma) / Math.sqrt(puntos.length) }))];
     minimo = 62;
   }
-  const marco = vista =>
+  camaraMapa(s, [hashDolor(s), s.j, !!s.cerca].join(), { P, Q, minimo, velos: !s.cerca });
+}
+/** Encuadra un mapa de la piel desde donde mejor se vea. s: el mapa, con su lado y, si se han pedido, la vista o desde cuál se parte
+ *  k: con qué nombre se recuerda la vista · P: los puntos que han de caber · Q: lo que ha de quedar de cara, { p, n, s }
+ *  minimo: lo más cerca que se pone · velos: ver mirador · vista: la del lado derecho, si no hay que buscarla */
+function camaraMapa(s, k, { P, Q, minimo, velos = true, vista }) {
+  const libre = M.cw - margen.l - margen.r,
+    ancho = !E.nombres ? 0.86 : libre < 520 ? 0.56 : lim(1 - 290 / libre, 0.5, 0.7),
+    marco = v =>
       M.encuadrar(
         P.map(p => [...p, ancho]),
-        vista,
+        v,
         margen,
         minimo,
         22,
       ),
-    reflejo = v => ({ az: s.izq ? -v.az : v.az, el: v.el }),
-    k = [hashDolor(s), s.j, !!s.cerca].join();
+    reflejo = v => ({ az: s.izq ? -v.az : v.az, el: v.el });
   if (s.desde) s.vista ??= mirador(M, Q, marco, true, s.desde);
-  else if (!s.vista && !miras.has(k)) miras.set(k, reflejo(mirador(M, Q, marco, !s.cerca)));
+  else if (!s.vista && !miras.has(k)) miras.set(k, vista || reflejo(mirador(M, Q, marco, velos)));
   camara.ir(marco(s.vista || reflejo(miras.get(k))));
 }
 function centrarDolor() {
@@ -1867,15 +1888,18 @@ function centrarDolor() {
   E.dolor.entero = false;
   camaraDolor();
 }
-/** el sitio del cuerpo que hay bajo un punto de la pantalla y la zona a la que pertenece, si pertenece a alguna */
-function zonaBajo(x, y) {
-  if (!piel || E.dolor.cerca) return null;
-  const r = M.senalar(x, y, VELO);
+/** el sitio de la piel que hay bajo un punto de la pantalla, o null */
+function pielBajo(x, y) {
+  const r = piel && M.senalar(x, y, VELO);
   if (r?.c.nombre !== 'piel') return null;
   const v = r.p.map((q, i) => q - M.ojo[i]),
-    l = Math.hypot(...v),
-    p = r.p.map((q, i) => q + (v[i] / l) * 0.6); // la piel se dibuja un poco adelantada
-  return { duele: piel.zonaEn(p), izq: p[0] > 0 };
+    l = Math.hypot(...v);
+  return r.p.map((q, i) => q + (v[i] / l) * 0.6); // la piel se dibuja un poco adelantada
+}
+/** la zona de dolor a la que pertenece ese sitio, si pertenece a alguna, y su lado */
+function zonaBajo(x, y) {
+  const p = !E.dolor.cerca && pielBajo(x, y);
+  return p ? { duele: piel.zonaEn(p), izq: p[0] > 0 } : null;
 }
 function rotularDolor() {
   const s = E.dolor,
@@ -2300,42 +2324,48 @@ function pintarMovs() {
     ),
   );
 }
+/** apartados que se despliegan: [[nombre, botones]]; los vacíos no salen. id: principio del identificador de cada uno */
+const arbol = (grupos, id) =>
+  h(
+    'ul',
+    { class: 'arbol' },
+    grupos.map(([n, B], i) => {
+      if (!B.length) return null;
+      const sub = h(
+          'ul',
+          { class: 'hojas', id: id + i, hidden: true },
+          B.map(b => h('li', {}, b)),
+        ),
+        abre = h(
+          'button',
+          { class: 'abre', 'aria-expanded': 'false', 'aria-controls': sub.id, onclick: () => despliega(abre, sub, () => []) },
+          icono('abre'),
+          h('span', {}, n),
+          h('small', {}, B.length),
+        );
+      return h('li', {}, h('div', { class: 'fila' }, abre), sub);
+    }),
+  );
 function pintarDolores() {
   $('p-dolor').replaceChildren(
     h('p', { class: 'nota' }, 'Elige un músculo y verás a qué zonas suele mandar el dolor cada uno de sus puntos gatillo.'),
     h('button', { class: 'secundario senala', onclick: () => irA({ duele: '' }) }, icono('dolor'), 'Buscar por dónde duele'),
-    h(
-      'ul',
-      { class: 'arbol' },
-      T.regiones.map((n, r) => {
-        const MM = T.musculos.filter(m => m.r === r && PUNTOS[m.id]);
-        if (!MM.length) return null;
-        const sub = h(
-            'ul',
-            { class: 'hojas', id: 'd-' + r, hidden: true },
-            MM.map(m =>
-              h(
-                'li',
-                {},
-                h(
-                  'button',
-                  { class: 'mov', 'data-gatillo': m.id, onclick: () => irA({ gatillo: m.id }) },
-                  icono('dolor'),
-                  h('span', {}, m.n),
-                  h('small', { class: 'cuantos' }, cuantos(m.id)),
-                ),
-              ),
+    arbol(
+      T.regiones.map((n, r) => [
+        n,
+        T.musculos
+          .filter(m => m.r === r && PUNTOS[m.id])
+          .map(m =>
+            h(
+              'button',
+              { class: 'mov', 'data-gatillo': m.id, onclick: () => irA({ gatillo: m.id }) },
+              icono('dolor'),
+              h('span', {}, m.n),
+              h('small', { class: 'cuantos' }, cuantos(m.id)),
             ),
           ),
-          abre = h(
-            'button',
-            { class: 'abre', 'aria-expanded': 'false', 'aria-controls': sub.id, onclick: () => despliega(abre, sub, () => []) },
-            icono('abre'),
-            h('span', {}, n),
-            h('small', {}, MM.length),
-          );
-        return h('li', {}, h('div', { class: 'fila' }, abre), sub);
-      }),
+      ]),
+      'd-',
     ),
   );
 }
@@ -2395,6 +2425,7 @@ function pintarSalientes() {
     ['lams', 'lam', lamina()?.id],
     ['movs', 'mov', !E.escena && E.mov?.v.id], // en un examen, la lista no puede dar la respuesta
     ['dolor', 'gatillo', E.dolor?.gatillo],
+    ['nervios', 'caso', clinica?.abierto],
   ])
     for (const b of $('p-' + p).querySelectorAll(`[data-${dato}]`)) {
       const si = id === b.dataset[dato];
@@ -2404,9 +2435,19 @@ function pintarSalientes() {
       if (u && u.hidden) u.previousElementSibling.firstChild.click();
     }
 }
-const PESTANAS = ['capas', 'lams', 'movs', 'dolor'];
-function pestana(p) {
+const PESTANAS = ['capas', 'lams', 'movs', 'clinica'],
+  PARTES = [
+    ['dolor', 'Dolor'],
+    ['nervios', 'Nervios'],
+  ];
+/** abre una pestaña del panel y, en la de clínica, una de sus partes */
+function pestana(p, parte = E.parte) {
   E.pestana = p;
+  E.parte = parte;
+  for (const [x] of PARTES) {
+    $('p-' + x).hidden = x !== parte;
+    $('k-' + x).setAttribute('aria-pressed', String(x === parte));
+  }
   const q = $('busqueda').value.trim().length > 1;
   for (const x of PESTANAS) {
     $('t-' + x).setAttribute('aria-selected', String(p === x));
@@ -2444,7 +2485,9 @@ function buscar() {
                     ? icono('lamina')
                     : e.dato.gatillo || e.dato.duele !== undefined
                       ? icono('dolor')
-                      : null,
+                      : e.dato.caso
+                        ? icono('nervio')
+                        : null,
                 h('span', {}, e.n, h('small', {}, e.sub)),
               ),
             ),
@@ -2456,7 +2499,8 @@ function buscar() {
 /** abre lo que haya elegido el usuario en una lista, un enlace o el buscador */
 function irA(d) {
   if (d.examen) return aula.seguir();
-  if (d.movimiento) return abrirMovimiento(d.movimiento);
+  if (d.caso) return clinica.abrir(d);
+  if (d.movimiento) return abrirMovimiento(d.movimiento, { lado: d.lado });
   if (d.lamina) return abrirLamina(d.lamina);
   if (d.gatillo || d.duele !== undefined) return abrirDolor(d);
   if (d.grupo !== undefined || d.sistema) {
@@ -2497,7 +2541,8 @@ function limpiarBusqueda() {
 }
 
 // ───────────────────────── ficha
-const seccion = (t, ...x) => h('section', {}, h('h3', {}, t), ...x);
+const seccion = (t, ...x) => h('section', {}, h('h3', {}, t), ...x),
+  siHay = (x, t) => x && seccion(t, x);
 const enlaces = (gis, izq) =>
   h(
     'div',
@@ -2775,6 +2820,7 @@ function fichaMusculo(s) {
         m.nv.length === 1 && T.P[m.nv[0]].n === m.v ? null : h('p', {}, m.v),
         m.nv.length ? enlaces(m.nv, s.izq) : null,
       ),
+    siHay(clinica.deMusculo(m.id, s.izq), 'Lesiones que lo dejan sin fuerza'),
     ...referencias(s),
     herramientas(s),
   ];
@@ -2817,6 +2863,7 @@ function fichaPieza(s) {
           'Verlos junto al nervio',
         ),
       ),
+    siHay(p.sys === 'nervios' && clinica.dePieza(q[2], s.izq), 'Si se lesiona'),
     acc &&
       seccion(
         `Partes (${acc.length})`,
@@ -3102,9 +3149,11 @@ function pintarPlayer() {
 function pintarModo() {
   const caja = $('modo'),
     s = E.sel,
-    d = E.dolor;
-  caja.hidden = !s && !d?.gatillo;
-  if (d?.gatillo)
+    d = E.dolor,
+    x = E.escena?.esc && E.escena.compania?.();
+  caja.hidden = !s && !d?.gatillo && !x;
+  if (x) caja.replaceChildren(...x.map(([n, si, al]) => h('button', { 'aria-pressed': String(si), onclick: al }, n)));
+  else if (d?.gatillo)
     caja.replaceChildren(
       ...[
         [false, 'Adónde va el dolor'],
@@ -3579,6 +3628,10 @@ function leerHash() {
     aula.abrir(id.slice(7));
     return true;
   }
+  if (clinica.vale(id)) {
+    irA(clinica.dato(id));
+    return true;
+  }
   const [, gatillo, n] = id.match(/^dolor-(.+?)(?:-(\d+))?$/) || [],
     [, duele] = id.match(/^duele(?:-(.+))?$/) || [];
   if (PUNTOS[gatillo] || id === 'duele' || ZONAS[duele]) {
@@ -3654,6 +3707,8 @@ async function arrancar(previo = {}) {
   rotulos = new Rotulos($('rotulos'), M, tocarRotulo);
   Object.assign(M.margen, margen);
   aula = montarAula(alcance);
+  clinica = montarClinica(alcance);
+  clinica.listas();
   window.atlas = {
     E,
     M,
@@ -3663,6 +3718,7 @@ async function arrancar(previo = {}) {
     rotulos,
     irA,
     aula,
+    clinica,
     abrirMovimiento,
     calidad: n => {
       fina = rapida = M.calidad = n;
@@ -3725,6 +3781,7 @@ const guardar = () => ({
   foco: E.foco,
   lam: lamina()?.id,
   pestana: E.pestana,
+  parte: E.parte,
   sel:
     E.sel &&
     (E.sel.musculo
@@ -3732,7 +3789,8 @@ const guardar = () => ({
       : { en: T.P[E.sel.pieza].en, sys: T.P[E.sel.pieza].sys, izq: E.sel.izq }),
   mov: !E.escena && E.mov && { id: E.mov.v.id, lado: E.mov.lado },
   dolor: E.dolor && { ...actual(), cerca: E.dolor.cerca },
-  examen: !!E.escena,
+  examen: E.escena?.tipo === 'examen',
+  caso: E.escena?.tipo === 'clinica' && actual(),
   cam: camara?.meta,
   piezas: T.P.length,
   base: 2, // cambia cuando cambia lo que se ve de entrada
@@ -3755,6 +3813,8 @@ function restaurar(p) {
     E.nivel = p.nivel;
     E.nombres = p.nombres;
     E.foco = p.foco || 'solo';
+    if (PARTES.some(x => x[0] === p.parte)) E.parte = p.parte;
+    if (p.pestana === 'dolor') p.pestana = 'clinica'; // como se llamaba antes
     if (PESTANAS.includes(p.pestana)) pestana(p.pestana);
   }
   const quita = L => p?.piezas === T.P.length && L?.forEach(q => ocultar(q.k, q.n, q.lado));
@@ -3764,6 +3824,7 @@ function restaurar(p) {
     quita(p.fueraLam);
   }
   if (p?.examen) aula.abrir();
+  else if (p?.caso && clinica.vale(p.caso.caso)) clinica.abrir(p.caso);
   else if (p?.mov && T.V[p.mov.id]) abrirMovimiento(p.mov.id, { lado: p.mov.lado });
   else if (p?.dolor && (PUNTOS[p.dolor.gatillo] || p.dolor.duele === '' || ZONAS[p.dolor.duele])) abrirDolor(p.dolor);
   else if (p?.sel) {
@@ -3826,6 +3887,22 @@ PESTANAS.forEach((p, i) => {
     e.preventDefault();
   });
 });
+$('partes').append(
+  ...PARTES.map(([p, n]) =>
+    h(
+      'button',
+      {
+        id: 'k-' + p,
+        'aria-pressed': String(p === E.parte),
+        onclick: () => {
+          pestana('clinica', p);
+          $('p-clinica').scrollTop = 0;
+        },
+      },
+      n,
+    ),
+  ),
+);
 $('b-nombres').addEventListener('click', () => {
   E.nombres = !E.nombres;
   sincronizar();
@@ -3953,6 +4030,9 @@ addEventListener('keydown', e => {
 const alcance = {
   E,
   L,
+  OPACO,
+  VELO,
+  ENTERO,
   get T() {
     return T;
   },
@@ -3968,6 +4048,8 @@ const alcance = {
   get gris() {
     return tema.gris;
   },
+  /** la piel, para saber qué zona hay en cada sitio; hay que haberla bajado */
+  piel: () => (piel ??= new Piel(L.piel)),
   margen,
   sinNariz,
   tendones,
@@ -3978,6 +4060,7 @@ const alcance = {
   mejorAngulo,
   vistaBuena,
   camaraPara,
+  camaraMapa,
   camaraMovimiento,
   moverPara,
   quitarMovimiento,
@@ -3985,15 +4068,21 @@ const alcance = {
   partesDeLamina,
   extremos,
   zona,
+  pielBajo,
   cargar,
   hojas,
   apilar,
+  pestana,
+  arbol,
+  refrescar,
   ponEscena,
   montarEscena,
   deProbatura,
   pintarEscena,
   pintarFicha,
+  pintarModo,
   cabecera,
+  herramienta,
   cerrarFicha,
   subirHoja,
   abrirCreditos,
